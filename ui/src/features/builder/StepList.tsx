@@ -12,8 +12,8 @@ function iconFor(action: Action) {
   switch (action) {
     case 'navigate': case 'wait': return FiGlobe
     case 'if': return FiGitBranch
-    case 'foreach': return FiRepeat
-    case 'import': case 'export': return FiDatabase
+    case 'foreach': case 'foreach_row': return FiRepeat
+    case 'import': case 'export': case 'open_workbook': case 'select_sheet': case 'read_cell': case 'read_range': case 'read_column': case 'find_row': case 'write_cell': case 'append_row': case 'export_workbook': return FiDatabase
     case 'script': case 'set': case 'assert': return FiCode
     case 'read': case 'log': return FiList
     default: return FiMousePointer
@@ -26,7 +26,14 @@ function summary(step: Step, elements: Locator[]): string {
     case 'navigate': return String(step.url || 'Choose page')
     case 'if': case 'assert': return step.condition
     case 'foreach': return step.item + ' in ' + step.source
-    case 'import': return step.dataset || 'Choose dataset'
+    case 'import': case 'open_workbook': return step.dataset || 'Choose dataset'
+    case 'select_sheet': return step.workbook + ' · ' + step.sheet
+    case 'foreach_row': return step.item + ' in ' + step.workbook
+    case 'read_cell': case 'write_cell': return step.workbook + ' · ' + String(step.column) + ' / ' + String(step.row)
+    case 'read_range': return step.workbook + ' · ' + String(step.range)
+    case 'read_column': case 'find_row': return step.workbook + ' · ' + String(step.column)
+    case 'append_row': return step.workbook
+    case 'export_workbook': return step.filename
     case 'export': return step.filename
     case 'script': return step.into ? '→ ' + step.into : 'Custom statements'
     case 'set': return step.into + ' = ' + String(step.value)
@@ -90,7 +97,7 @@ export function StepList({ steps, onChange, elements, datasets, disabled, prefix
               <div className={s.branch}><span className={s.falseBranch}>FALSE</span>
                 <StepList {...childProps} steps={step.else} prefix={path + '.else.'} onChange={otherwise => update(index, { ...step, else: otherwise })} /></div>
             </div>}
-            {step.action === 'foreach' && <div className={s.branch}><span className={s.loopBranch}>LOOP BODY</span>
+            {(step.action === 'foreach' || step.action === 'foreach_row') && <div className={s.branch}><span className={s.loopBranch}>LOOP BODY</span>
               <StepList {...childProps} steps={step.body} prefix={path + '.'} onChange={body => update(index, { ...step, body })} /></div>}
             <div className={s.nodeControls}>
               <button className={s.dragHandle} title="Drag to reorder" aria-label="Drag to reorder" draggable={!disabled}

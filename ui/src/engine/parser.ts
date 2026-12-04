@@ -9,6 +9,13 @@ const fields: Record<Action, string[]> = {
   foreach: ['item', 'source', 'body'], import: ['dataset', 'into'],
   export: ['value', 'filename', 'format'], log: ['value'],
   assert: ['condition'], confirm: ['message'],
+  open_workbook: ['dataset', 'workbook'], select_sheet: ['workbook', 'sheet'],
+  read_cell: ['workbook', 'column', 'row', 'into'], read_range: ['workbook', 'range', 'into'],
+  read_column: ['workbook', 'column', 'start', 'end', 'into'],
+  foreach_row: ['workbook', 'start', 'end', 'item', 'body'],
+  find_row: ['workbook', 'column', 'value', 'start', 'into'],
+  write_cell: ['workbook', 'column', 'row', 'value'], append_row: ['workbook', 'value', 'into'],
+  export_workbook: ['workbook', 'filename', 'format'],
 }
 
 function object(value: unknown, location: string): Record<string, unknown> {
@@ -77,6 +84,20 @@ export function validateSteps(input: unknown, depth = 0, budget = { count: 0 }):
       case 'if': return { action, condition: str('condition'), then: nested('then'), else: nested('else') }
       case 'foreach': return { action, item: variable('item'), source: str('source'), body: nested('body') }
       case 'import': return { action, dataset: str('dataset'), into: variable('into') }
+      case 'open_workbook': return { action, dataset: str('dataset'), workbook: variable('workbook') }
+      case 'select_sheet': return { action, workbook: variable('workbook'), sheet: str('sheet') }
+      case 'read_cell': return { action, workbook: variable('workbook'), column: val('column'), row: val('row'), into: variable('into') }
+      case 'read_range': return { action, workbook: variable('workbook'), range: val('range'), into: variable('into') }
+      case 'read_column': return { action, workbook: variable('workbook'), column: val('column'), start: val('start'), end: val('end'), into: variable('into') }
+      case 'foreach_row': return { action, workbook: variable('workbook'), start: val('start'), end: val('end'), item: variable('item'), body: nested('body') }
+      case 'find_row': return { action, workbook: variable('workbook'), column: val('column'), value: val('value'), start: val('start'), into: variable('into') }
+      case 'write_cell': return { action, workbook: variable('workbook'), column: val('column'), row: val('row'), value: val('value') }
+      case 'append_row': return { action, workbook: variable('workbook'), value: val('value'), ...(step.into ? { into: variable('into') } : {}) }
+      case 'export_workbook': {
+        const format = str('format')
+        if (format !== 'xlsx' && format !== 'csv') throw new Error('Invalid export format')
+        return { action, workbook: variable('workbook'), filename: str('filename'), format }
+      }
       case 'export': {
         const format = str('format')
         if (format !== 'xlsx' && format !== 'csv') throw new Error('Invalid export format')

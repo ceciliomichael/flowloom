@@ -34,6 +34,16 @@ export type Step = Interaction
   | { action: 'foreach'; item: string; source: string; body: Step[] }
   | { action: 'import'; dataset: string; into: string }
   | { action: 'export'; value: Value; filename: string; format: 'xlsx' | 'csv' }
+  | { action: 'open_workbook'; dataset: string; workbook: string }
+  | { action: 'select_sheet'; workbook: string; sheet: string }
+  | { action: 'read_cell'; workbook: string; column: Value; row: Value; into: string }
+  | { action: 'read_range'; workbook: string; range: Value; into: string }
+  | { action: 'read_column'; workbook: string; column: Value; start: Value; end: Value; into: string }
+  | { action: 'foreach_row'; workbook: string; start: Value; end: Value; item: string; body: Step[] }
+  | { action: 'find_row'; workbook: string; column: Value; value: Value; start: Value; into: string }
+  | { action: 'write_cell'; workbook: string; column: Value; row: Value; value: Value }
+  | { action: 'append_row'; workbook: string; value: Value; into?: string }
+  | { action: 'export_workbook'; workbook: string; filename: string; format: 'xlsx' | 'csv' }
   | { action: 'log'; value: Value }
   | { action: 'assert'; condition: string }
   | { action: 'confirm'; message: Value }
@@ -50,6 +60,9 @@ export interface Dataset {
   name: string
   columns: string[]
   rows: Record<string, DataValue>[]
+  /** Imported original snapshot; structured-cloned into IndexedDB, never sent as JSON. */
+  source?: Blob
+  sheets?: { name: string; rows: number; columns: number }[]
 }
 
 export interface RunLog {
@@ -69,6 +82,16 @@ export const actions: { value: Action; label: string; group: string }[] = [
   { value: 'wait', label: 'Wait for element', group: 'Browser' },
   { value: 'import', label: 'Load dataset', group: 'Data' },
   { value: 'export', label: 'Export data', group: 'Data' },
+  { value: 'open_workbook', label: 'Open workbook', group: 'Spreadsheet' },
+  { value: 'select_sheet', label: 'Select worksheet', group: 'Spreadsheet' },
+  { value: 'read_cell', label: 'Read cell', group: 'Spreadsheet' },
+  { value: 'read_range', label: 'Read range', group: 'Spreadsheet' },
+  { value: 'read_column', label: 'Read column', group: 'Spreadsheet' },
+  { value: 'foreach_row', label: 'For each row', group: 'Spreadsheet' },
+  { value: 'find_row', label: 'Find row', group: 'Spreadsheet' },
+  { value: 'write_cell', label: 'Write cell', group: 'Spreadsheet' },
+  { value: 'append_row', label: 'Append row', group: 'Spreadsheet' },
+  { value: 'export_workbook', label: 'Export workbook', group: 'Spreadsheet' },
   { value: 'set', label: 'Set variable', group: 'Logic' },
   { value: 'if', label: 'If / else', group: 'Logic' },
   { value: 'foreach', label: 'For each', group: 'Logic' },
@@ -92,6 +115,16 @@ export function newStep(action: Action, target = ''): Step {
     case 'foreach': return { action, item: 'item', source: 'rows', body: [] }
     case 'import': return { action, dataset: '', into: 'rows' }
     case 'export': return { action, value: '=rows', filename: 'results.xlsx', format: 'xlsx' }
+    case 'open_workbook': return { action, dataset: '', workbook: 'book' }
+    case 'select_sheet': return { action, workbook: 'book', sheet: '' }
+    case 'read_cell': return { action, workbook: 'book', column: 'A', row: 2, into: 'cellValue' }
+    case 'read_range': return { action, workbook: 'book', range: 'A1:B2', into: 'cells' }
+    case 'read_column': return { action, workbook: 'book', column: 'A', start: 2, end: null, into: 'values' }
+    case 'foreach_row': return { action, workbook: 'book', start: 2, end: null, item: 'rowNumber', body: [] }
+    case 'find_row': return { action, workbook: 'book', column: 'A', value: '', start: 2, into: 'foundRow' }
+    case 'write_cell': return { action, workbook: 'book', column: 'A', row: '=rowNumber', value: '' }
+    case 'append_row': return { action, workbook: 'book', value: '=[]' }
+    case 'export_workbook': return { action, workbook: 'book', filename: 'Results.xlsx', format: 'xlsx' }
     case 'log': return { action, value: '' }
     case 'assert': return { action, condition: 'true' }
     case 'confirm': return { action, message: 'Continue with the next actions?' }

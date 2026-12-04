@@ -61,7 +61,8 @@ export function ScriptEditor({ source, error, onChange, disabled, onCopy }: {
       <summary><FiBookOpen /> Scripting reference</summary>
       <p>Workflow format: <code>name</code> and <code>steps</code>. Each step has an <code>action</code> and its settings. Captured element IDs are used in <code>target</code>.</p>
       <p>Text is literal unless it begins with <code>=</code>. Conditions and loop sources are expressions without the prefix. To start literal text with =, use ==.</p>
-      <p>Functions: trim, lower, upper, text, number, len, contains, startsWith, endsWith, split, join, replace, column, append, unique, first, get, record. Custom steps support let, set and return statements. No arbitrary JavaScript or network access.</p>
+      <p>Functions: trim, lower, upper, text, number, len, contains, startsWith, endsWith, split, join, replace, column, append, unique, first, get, record, cell. Custom steps support let, set and return statements. No arbitrary JavaScript or network access.</p>
+      <p>Use open_workbook, select_sheet, read_cell, read_range, read_column, foreach_row, find_row, write_cell, append_row and export_workbook for physical Excel operations. Workbook row and column numbers start at 1. See the project documentation at docs/index.md for the complete action reference and AI-agent guide.</p>
       <p>Example (replace the target IDs with your own captured elements):</p>
       <pre className={common.code}>{example}</pre>
       <Button size="sm" variant="secondary" onClick={() => void navigator.clipboard.writeText(example)}>Copy example</Button>

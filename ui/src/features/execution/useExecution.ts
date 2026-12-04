@@ -1,147 +1,96 @@
 import { useEffect, useRef, useState } from 'react'
-import { runWorkflow, type ExecutionAdapter } from '../../engine/interpreter'
+import type { Dataset, Locator, Workflow } from '../../engine/types'
 import { validateSteps } from '../../engine/parser'
-import { isInteraction, type Dataset, type Locator, type RunLog, type Step, type Variables, type Workflow } from '../../engine/types'
-import { grantSites, interact, navigate } from '../../extension/browser'
-import { exportDataset } from '../datasets/files'
-
-type Status = 'idle' | 'running' | 'paused' | 'completed' | 'stopped' | 'failed'
-interface Gate {
-  paused: boolean
-  allowance: number
-  wake?: () => void
-}
-
-function planSites(steps: Step[], elements: Locator[]): { browser: boolean; sites: string[] } {
-  const sites = new Set<string>()
-  let browser = false
-  const visit = (list: Step[]) => {
-    for (const step of list) {
-      if (isInteraction(step)) {
-        browser = true
-        const locator = elements.find(item => item.id === step.target)
-        if (!locator) throw new Error('Unknown captured element: ' + step.target)
-        sites.add(locator.origin)
-      } else if (step.action === 'navigate') {
-        browser = true
-        if (typeof step.url === 'string' && /^https?:\/\//i.test(step.url)) sites.add(step.url)
-      } else if (step.action === 'if') { visit(step.then); visit(step.else) }
-      else if (step.action === 'foreach') visit(step.body)
-    }
-  }
-  visit(steps)
-  return { browser, sites: [...sites] }
-}
-
-async function waitForGate(gate: Gate, signal: AbortSignal) {
-  while (gate.paused && gate.allowance <= 0) {
-    signal.throwIfAborted()
-    await new Promise<void>(resolve => {
-      const finish = () => {
-        signal.removeEventListener('abort', finish)
-        gate.wake = undefined
-        resolve()
-      }
-      gate.wake = finish
-      signal.addEventListener('abort', finish, { once: true })
-      if (signal.aborted) finish()
-    })
-  }
-  signal.throwIfAborted()
-  if (gate.paused && gate.allowance > 0) gate.allowance--
-}
+import { grantSites, isExtension, planSites } from '../../extension/browser'
+import { runtimeRequest } from '../../extension/messages'
+import { emptyRun, type RunState } from '../../storage/runs'
+import { usePreviewExecution } from './usePreviewExecution'
 
 export function useExecution(confirm: (message: string, signal: AbortSignal) => Promise<boolean>) {
-  const [status, setStatus] = useState<Status>('idle')
-  const [logs, setLogs] = useState<RunLog[]>([])
-  const [variables, setVariables] = useState<Variables>({})
-  const [activePath, setActivePath] = useState('')
-  const [runName, setRunName] = useState('')
-  const control = useRef<{ controller: AbortController; gate: Gate } | null>(null)
-  const log = (entry: RunLog) => setLogs(previous => [...previous.slice(-999), entry])
-  const event = (level: RunLog['level'], message: string) => log({ level, message, time: new Date().toISOString() })
-  useEffect(() => () => { control.current?.controller.abort(new Error('Panel closed')) }, [])
+  const preview = usePreviewExecution(confirm)
+  const [state, setState] = useState<RunState>(emptyRun)
+  const [starting, setStarting] = useState(false)
+  const [error, setError] = useState('')
+  const confirmation = useRef<{ id: string; controller: AbortController } | undefined>(undefined)
+  const confirmRef = useRef(confirm)
+  useEffect(() => { confirmRef.current = confirm }, [confirm])
+  const stateRef = useRef(state)
+  const startingRef = useRef(false)
+  const version = useRef(0)
+  const extension = isExtension()
 
-  async function run(workflow: Workflow, elements: Locator[], datasets: Dataset[], tab: chrome.tabs.Tab | null) {
-    if (control.current) return
-    const controller = new AbortController()
-    const gate: Gate = { paused: false, allowance: 0 }
-    control.current = { controller, gate }
-    const signal = controller.signal
-    setStatus('running')
-    setLogs([])
-    setVariables({})
-    setActivePath('')
-    setRunName(workflow.name)
+  function update(next: RunState) {
+    stateRef.current = next
+    setState(next)
+  }
+
+  useEffect(() => {
+    if (!extension) return
+    let mounted = true
+    let timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      const currentVersion = version.current
+      try {
+        const next = await runtimeRequest<RunState>({ kind: 'AUTO_UI_RUNTIME_STATE' })
+        if (!mounted || currentVersion !== version.current || startingRef.current) return
+        update(next)
+        const pending = next.confirmation
+        if (confirmation.current && confirmation.current.id !== pending?.id) {
+          confirmation.current.controller.abort()
+          confirmation.current = undefined
+        }
+        if (pending && next.id && confirmation.current?.id !== pending.id) {
+          const controller = new AbortController()
+          confirmation.current = { id: pending.id, controller }
+          void confirmRef.current(pending.message, controller.signal).then(accepted => {
+            if (controller.signal.aborted) return
+            return runtimeRequest({ kind: 'AUTO_UI_RUNTIME_CONTROL', id: next.id!, action: 'resume', confirmationId: pending.id, accepted })
+          }).catch(error => { if (mounted) setError(String(error)) })
+        }
+      } catch (error) { if (mounted) setError(String(error)) }
+      finally { if (mounted) timer = setTimeout(() => void poll(), 500) }
+    }
+    void poll()
+    return () => {
+      mounted = false
+      clearTimeout(timer)
+      confirmation.current?.controller.abort()
+      confirmation.current = undefined
+    }
+  }, [extension])
+
+  async function run(workflow: Workflow, elements: Locator[], _datasets: Dataset[], tab: chrome.tabs.Tab | null) {
+    if (startingRef.current || stateRef.current.status === 'running' || stateRef.current.status === 'paused') return
+    startingRef.current = true
+    setStarting(true)
+    version.current++
+    update({ ...emptyRun, status: 'running', runName: workflow.name })
     try {
       const steps = validateSteps(workflow.steps)
       const plan = planSites(steps, elements)
       if (plan.browser) {
-        if (!tab?.id || !tab.url) throw new Error('Open a website before running browser actions')
-        // Permission prompt is requested directly from the Run button's user gesture.
+        if (tab?.id === undefined || !tab.url) throw new Error('Open a website before running browser actions')
         await grantSites([tab.url, ...plan.sites])
       }
-      signal.throwIfAborted()
-      const tabId = tab?.id
-      const adapter: ExecutionAdapter = {
-        navigate: (url, runSignal) => {
-          if (tabId === undefined) throw new Error('No target browser tab')
-          return navigate(tabId, url, runSignal)
-        },
-        interact: (step, locator, value, runSignal) => {
-          if (tabId === undefined) throw new Error('No target browser tab')
-          return interact(tabId, step, locator, value, runSignal)
-        },
-        confirm: message => confirm(message, signal),
-        exportData: exportDataset,
-      }
-      event('info', 'Started ' + workflow.name)
-      const result = await runWorkflow({
-        workflow: { ...workflow, steps }, elements, datasets, adapter, signal,
-        onLog: log,
-        onStep: (path, values) => { setActivePath(path); setVariables(values) },
-        beforeStep: async () => { await waitForGate(gate, signal) },
-      })
-      setVariables(result)
-      setStatus('completed')
-      event('success', 'Workflow completed')
-    } catch (error) {
-      if (signal.aborted) {
-        setStatus('stopped')
-        event('info', 'Workflow stopped')
-      } else {
-        setStatus('failed')
-        event('error', error instanceof Error ? error.message : String(error))
-      }
+      await runtimeRequest<string>({ kind: 'AUTO_UI_RUNTIME_START', workflow: { ...workflow, steps }, elements, tabId: tab?.id })
+      update(await runtimeRequest<RunState>({ kind: 'AUTO_UI_RUNTIME_STATE' }))
+      setError('')
+    } catch (failure) {
+      update({ ...emptyRun, runName: workflow.name, status: 'failed', logs: [{ level: 'error', message: failure instanceof Error ? failure.message : String(failure), time: new Date().toISOString() }] })
+      setError(failure instanceof Error ? failure.message : String(failure))
     } finally {
-      control.current = null
-      setActivePath('')
+      startingRef.current = false
+      setStarting(false)
+      version.current++
     }
   }
 
-  function pause() {
-    const current = control.current
-    if (!current) return
-    current.gate.paused = true
-    current.gate.allowance = 0
-    setStatus('paused')
+  function control(action: 'pause' | 'resume' | 'step' | 'stop') {
+    const id = stateRef.current.id
+    if (!id) return
+    void runtimeRequest({ kind: 'AUTO_UI_RUNTIME_CONTROL', id, action }).catch(error => setError(String(error)))
   }
-  function resume() {
-    const current = control.current
-    if (!current) return
-    current.gate.paused = false
-    current.gate.wake?.()
-    setStatus('running')
-  }
-  function step() {
-    const current = control.current
-    if (!current?.gate.paused) return
-    current.gate.allowance = 1
-    current.gate.wake?.()
-  }
-  function stop() {
-    control.current?.controller.abort(new Error('Stopped by user'))
-    control.current?.gate.wake?.()
-  }
-  return { status, running: status === 'running' || status === 'paused', logs, variables, activePath, runName, run, pause, resume, step, stop }
+  if (!extension) return { ...preview, error: '', id: undefined as string | undefined }
+  return { ...state, error, running: starting || state.status === 'running' || state.status === 'paused', run,
+    pause: () => control('pause'), resume: () => control('resume'), step: () => control('step'), stop: () => control('stop') }
 }

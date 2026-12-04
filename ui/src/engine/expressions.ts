@@ -58,9 +58,10 @@ const functions: Record<string, (args: DataValue[]) => DataValue> = {
 }
 
 type Ast = jsep.Expression
-function evaluate(node: Ast, variables: Variables, depth = 0): DataValue {
+export type ExpressionFunctions = Record<string, (args: DataValue[]) => DataValue>
+function evaluate(node: Ast, variables: Variables, extra: ExpressionFunctions, depth = 0): DataValue {
   if (depth > 80) throw new Error('Expression too deeply nested')
-  const visit = (child: unknown) => evaluate(child as Ast, variables, depth + 1)
+  const visit = (child: unknown) => evaluate(child as Ast, variables, extra, depth + 1)
   switch (node.type) {
     case 'Literal': {
       const value = node.value
@@ -80,8 +81,10 @@ function evaluate(node: Ast, variables: Variables, depth = 0): DataValue {
     case 'CallExpression': {
       const callee = node.callee as Ast
       const name = String(callee.name)
-      if (callee.type !== 'Identifier' || !Object.hasOwn(functions, name)) throw new Error('Only built-in function calls are allowed')
-      return functions[name]((node.arguments as Ast[]).map(visit))
+      if (callee.type !== 'Identifier' || unsafeKeys.has(name)) throw new Error('Only built-in function calls are allowed')
+      const fn = Object.hasOwn(functions, name) ? functions[name] : Object.hasOwn(extra, name) ? extra[name] : undefined
+      if (!fn) throw new Error('Only built-in function calls are allowed')
+      return fn((node.arguments as Ast[]).map(visit))
     }
     case 'ConditionalExpression': return visit(node.test) ? visit(node.consequent) : visit(node.alternate)
     case 'UnaryExpression': {
@@ -126,27 +129,27 @@ function evaluate(node: Ast, variables: Variables, depth = 0): DataValue {
   }
 }
 
-export function expression(source: string, variables: Variables): DataValue {
+export function expression(source: string, variables: Variables, extra: ExpressionFunctions = {}): DataValue {
   if (!source.trim() || source.length > 10000) throw new Error('Expression is empty or too large')
-  return evaluate(jsep(source), variables)
+  return evaluate(jsep(source), variables, extra)
 }
 
-export function resolveValue(value: Value, variables: Variables): DataValue {
+export function resolveValue(value: Value, variables: Variables, extra: ExpressionFunctions = {}): DataValue {
   if (typeof value !== 'string') return value
   if (value.startsWith('==')) return value.slice(1)
-  return value.startsWith('=') ? expression(value.slice(1), variables) : value
+  return value.startsWith('=') ? expression(value.slice(1), variables, extra) : value
 }
 
-export function runCustomScript(source: string, variables: Variables): DataValue {
+export function runCustomScript(source: string, variables: Variables, extra: ExpressionFunctions = {}): DataValue {
   if (source.length > 20000) throw new Error('Custom script too large')
   const lines = source.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'))
   if (lines.length > 100) throw new Error('Custom script exceeds 100 statements')
   let result: DataValue = null
   for (const line of lines) {
-    if (line.startsWith('return ')) return expression(line.slice(7), variables)
+    if (line.startsWith('return ')) return expression(line.slice(7), variables, extra)
     const assignment = /^(?:let|set)\s+([\w$]+)\s*=\s*(.+)$/.exec(line)
     if (!assignment) throw new Error('Expected let, set or return statement: ' + line)
-    result = expression(assignment[2], variables)
+    result = expression(assignment[2], variables, extra)
     variables[variableName(assignment[1])] = result
   }
   return result

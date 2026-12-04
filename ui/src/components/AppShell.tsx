@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
-import { FiActivity, FiBox, FiDatabase, FiGitBranch, FiMoon, FiSun, FiTarget } from 'react-icons/fi'
+import { FiActivity, FiBox, FiCalendar, FiDatabase, FiGitBranch, FiMoon, FiSun, FiTarget } from 'react-icons/fi'
 import { IconButton } from './ui/components/button/Button'
 import { Badge } from './ui/components/badge/Badge'
 import s from './AppShell.module.css'
 
-export type View = 'workflows' | 'elements' | 'data' | 'execution'
+export type View = 'workflows' | 'elements' | 'data' | 'schedules' | 'execution'
 const items = [
   { id: 'workflows', label: 'Workflows', icon: FiGitBranch },
   { id: 'elements', label: 'Elements', icon: FiTarget },
   { id: 'data', label: 'Data', icon: FiDatabase },
+  { id: 'schedules', label: 'Schedules', icon: FiCalendar },
   { id: 'execution', label: 'Run log', icon: FiActivity },
 ] as const
 
@@ -38,6 +39,6 @@ export function AppShell({ view, onView, site, picking, running, theme, onTheme,
       </button>)}
     </nav>
     <main className={s.main}>{children}</main>
-    <footer className={s.footer}><span>Auto UI · v0.1</span><span>Local workspace</span></footer>
+    <footer className={s.footer}><span>Auto UI · v0.2</span><span>Local workspace</span></footer>
   </div>
 }

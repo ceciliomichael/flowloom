@@ -36,5 +36,11 @@ export function useWorkspace() {
     return () => clearTimeout(timeout)
   }, [workspace, persist])
   const saveState = !workspace ? 'Loading' : saveStatus?.workspace === workspace ? saveStatus.message : 'Unsaved'
-  return { workspace, setWorkspace, saveState, loadError, save: () => { if (workspace) persist(workspace) } }
+  async function flush() {
+    if (!workspace) throw new Error('Workspace is unavailable')
+    readWorkspace(workspace)
+    persist(workspace)
+    await queue.current
+  }
+  return { workspace, setWorkspace, saveState, loadError, flush, save: () => { if (workspace) persist(workspace) } }
 }

@@ -1,4 +1,4 @@
-import type { DataValue, Interaction, Locator } from '../engine/types'
+import { isInteraction, type DataValue, type Interaction, type Locator, type Step } from '../engine/types'
 import type { ContentRequest, ContentResponse } from './messages'
 
 export const isExtension = () => typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id && chrome.tabs)
@@ -18,8 +18,47 @@ export async function activeTab(): Promise<chrome.tabs.Tab | null> {
 export async function grantSites(urls: string[]): Promise<void> {
   if (!isExtension()) throw new Error('Load the built extension in Chrome first')
   const origins = [...new Set(urls.map(sitePattern))]
+  if (!origins.length) return
   const allowed = await chrome.permissions.request({ origins })
   if (!allowed) throw new Error('Website access was not granted')
+}
+
+export function planSites(steps: Step[], elements: Locator[]) {
+  const sites = new Set<string>()
+  const datasets = new Set<string>()
+  let browser = false
+  let confirmation = false
+  function visit(list: Step[]) {
+    for (const step of list) {
+      if (isInteraction(step)) {
+        browser = true
+        const locator = elements.find(item => item.id === step.target)
+        if (!locator) throw new Error('Unknown captured element: ' + step.target)
+        sites.add(locator.origin)
+      } else if (step.action === 'navigate') {
+        browser = true
+        if (typeof step.url === 'string' && /^https?:\/\//i.test(step.url)) sites.add(step.url)
+      } else if (step.action === 'if') {
+        visit(step.then)
+        visit(step.else)
+      } else if (step.action === 'foreach' || step.action === 'foreach_row') {
+        visit(step.body)
+      } else if (step.action === 'import' || step.action === 'open_workbook') {
+        datasets.add(step.dataset)
+      } else if (step.action === 'confirm') {
+        confirmation = true
+      }
+    }
+  }
+  visit(steps)
+  return { browser, sites: [...sites], datasets: [...datasets], confirmation }
+}
+
+export async function requireSites(urls: string[]) {
+  const origins = [...new Set(urls.map(sitePattern))]
+  if (origins.length && !await chrome.permissions.contains({ origins })) {
+    throw new Error('Website permission required. Grant the sites from the workflow or schedule editor.')
+  }
 }
 
 interface Frame {
@@ -83,7 +122,12 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 export async function navigate(tabId: number, address: string, signal: AbortSignal): Promise<void> {
   const tab = await chrome.tabs.get(tabId)
   if (!address.trim()) throw new Error('Navigation URL is empty')
-  const target = new URL(address, tab.url)
+  let target: URL
+  try { target = new URL(address) }
+  catch {
+    if (!tab.url || !/^https?:\/\//i.test(tab.url)) throw new Error('A relative URL requires an existing HTTP or HTTPS page')
+    target = new URL(address, tab.url)
+  }
   if (!await chrome.permissions.contains({ origins: [sitePattern(target.href)] })) {
     throw new Error('Website permission required: ' + target.origin)
   }

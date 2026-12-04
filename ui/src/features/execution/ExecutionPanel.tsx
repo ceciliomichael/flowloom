@@ -7,6 +7,8 @@ import { EmptyState } from '../../components/ui/components/empty-state/EmptyStat
 import { display } from '../../engine/expressions'
 import type { DataValue } from '../../engine/types'
 import type { useExecution } from './useExecution'
+import { listRuns, type RunRecord } from '../../storage/runs'
+import { isExtension } from '../../extension/browser'
 import common from '../../components/AppShell.module.css'
 import s from './ExecutionPanel.module.css'
 
@@ -17,13 +19,26 @@ function summary(value: DataValue) {
 }
 
 export function ExecutionPanel({ execution }: { execution: ReturnType<typeof useExecution> }) {
-  const { status, running, logs, variables, runName, activePath } = execution
+  const [history, setHistory] = useState<RunRecord[]>([])
+  const [selectedId, setSelectedId] = useState('')
+  const [historyError, setHistoryError] = useState('')
+  useEffect(() => {
+    if (!isExtension()) return
+    let mounted = true
+    void listRuns().then(records => { if (mounted) setHistory(records) })
+      .catch(error => { if (mounted) setHistoryError(String(error)) })
+    return () => { mounted = false }
+  }, [execution.status, execution.id])
+  const selected = history.find(run => run.id === selectedId)
+  const { status, logs, variables, runName, activePath } = selected ?? execution
+  const running = !selected && execution.running
   const logEnd = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState('')
   useEffect(() => { logEnd.current?.scrollIntoView({ block: 'nearest' }) }, [logs])
-  const tone = status === 'failed' ? 'danger' : status === 'completed' || status === 'running' ? 'success' : status === 'paused' ? 'warning' : 'neutral'
+  const tone = status === 'failed' || status === 'interrupted' ? 'danger' : status === 'completed' || status === 'running' ? 'success' : status === 'paused' ? 'warning' : 'neutral'
   return <div className={common.stack}>
     <div className={common.row + ' ' + common.between}><h2 className={common.sectionTitle}>Execution</h2><Badge tone={tone}>{status}</Badge></div>
+    {selected && <Button onClick={() => setSelectedId('')} size="sm">Return to latest run</Button>}
     {status === 'idle' ? <Card className={common.card}><EmptyState icon={<FiActivity size={28} />} title="No runs yet"
       description="Run a workflow to inspect each action, runtime variables and errors." /></Card> : <>
       <Card className={common.card}>
@@ -47,7 +62,7 @@ export function ExecutionPanel({ execution }: { execution: ReturnType<typeof use
           </div>)}
           <div ref={logEnd} />
         </div>
-        <p className={common.muted}>The most recent 1,000 entries remain in this session.</p>
+        <p className={common.muted}>The most recent 1,000 entries per run are retained locally. Large variable values may be summarized.</p>
       </Card>
       <Card className={common.card}>
         <h3 className={common.smallTitle}>Runtime variables</h3>
@@ -60,5 +75,16 @@ export function ExecutionPanel({ execution }: { execution: ReturnType<typeof use
         </div>)}
       </Card>
     </>}
+    {historyError && <p className={common.danger}>{historyError}</p>}
+    {!!history.length && <Card className={common.card}>
+      <h3 className={common.smallTitle}>Run history</h3>
+      <p className={common.muted}>Last 50 manual and scheduled executions.</p>
+      {history.map(run => <div className={common.row + ' ' + common.between} key={run.id}>
+        <div className={common.grow}><strong className={common.truncate}>{run.runName}</strong>
+          <p className={common.muted}>{new Date(run.startedAt).toLocaleString()} · {run.scheduleId ? 'Scheduled' : 'Manual'}</p></div>
+        <Badge tone={run.status === 'completed' ? 'success' : run.status === 'failed' || run.status === 'interrupted' ? 'danger' : 'neutral'}>{run.status}</Badge>
+        <Button size="sm" variant="ghost" onClick={() => setSelectedId(run.id)} disabled={run.status === 'running' || run.status === 'paused'}>View</Button>
+      </div>)}
+    </Card>}
   </div>
 }

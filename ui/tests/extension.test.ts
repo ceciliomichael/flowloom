@@ -8,7 +8,7 @@ import { chromium } from 'playwright'
 import ExcelJS from 'exceljs'
 import type { Locator, Workflow } from '../src/engine/types'
 
-test('packaged extension captures and interacts with elements; visual and script editing work', { timeout: 90000 }, async () => {
+test('packaged extension captures, edits, executes and persists workbooks', { timeout: 90000 }, async () => {
   const server = createServer((request, response) => {
     response.setHeader('Content-Type', 'text/html; charset=utf-8')
     response.end(request.url === '/frame' ? '<button id="inFrame">Frame action</button>' : `<!doctype html>
@@ -46,6 +46,7 @@ test('packaged extension captures and interacts with elements; visual and script
     await writeFile(manifestPath, JSON.stringify(manifest))
     context = await chromium.launchPersistentContext(join(temp, 'profile'), {
       headless: true, channel: 'chromium', executablePath: process.env.AUTO_UI_CHROMIUM || undefined,
+      downloadsPath: join(temp, 'downloads'),
       args: ['--disable-extensions-except=' + extension, '--load-extension=' + extension],
       viewport: { width: 420, height: 850 },
     })
@@ -241,18 +242,22 @@ steps:
     await panel.getByRole('button', { name: 'Active workflow' }).filter({ hasText: 'Excel browser comparison' }).waitFor()
     await target.bringToFront()
     await panel.getByText('127.0.0.1', { exact: true }).waitFor({ timeout: 10000 })
-    const downloadEvent = panel.waitForEvent('download', { timeout: 15000 })
     await panel.getByRole('button', { name: 'Run workflow', exact: true }).click()
     await panel.getByText('Workflow completed', { exact: true }).waitFor({ timeout: 15000 })
-    const download = await downloadEvent
-    assert.equal(download.suggestedFilename(), 'Results.xlsx')
-    const downloadedPath = join(temp, 'results.xlsx')
-    await download.saveAs(downloadedPath)
+    // Background downloads belong to Chrome, not the extension panel.
+    const downloads = await worker.evaluate(() => chrome.downloads.search({ state: 'complete' }))
+    // Playwright names downloads with GUIDs in the temporary download directory.
+    const download = downloads.find(item => item.byExtensionId === extensionId && item.mime.includes('spreadsheetml'))
+    assert.ok(download, JSON.stringify(downloads))
     const exported = new ExcelJS.Workbook()
-    await exported.xlsx.readFile(downloadedPath)
+    await exported.xlsx.readFile(download.filename)
     assert.deepEqual(exported.worksheets[0].getSheetValues().slice(1).map(row => (row as unknown[]).slice(1)), [
       ['UserPrincipalName', 'Matched'], ['john@example.com', true], ['missing@example.com', false],
     ])
+    // A new panel sees persisted datasets and previous runs.
+    await panel.reload()
+    await panel.getByRole('button', { name: 'Data', exact: true }).click()
+    await panel.getByRole('strong').filter({ hasText: /^Users\.xlsx$/ }).waitFor()
     assert.deepEqual(errors, [])
   } finally {
     await context?.close()
