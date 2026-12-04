@@ -1,6 +1,7 @@
 import type { DataValue, Interaction, Locator } from '../engine/types'
 import { display } from '../engine/expressions'
 import { pageIdentity, resolveLocator } from './locator'
+import { pressKey } from './keyboard'
 import type { ContentResponse } from './messages'
 
 function ensureEditable(element: Element) {
@@ -105,9 +106,8 @@ export function performInteraction(step: Interaction, locator: Locator, value: D
         break
       }
       case 'press': {
-        element.focus()
-        const key = display(value)
-        for (const type of ['keydown', 'keyup']) element.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, composed: true, cancelable: true }))
+        if (typeof value !== 'string') throw new Error('Press key requires a key name')
+        pressKey(element, value)
         break
       }
     }

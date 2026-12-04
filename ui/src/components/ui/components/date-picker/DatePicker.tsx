@@ -25,6 +25,7 @@ export function DatePicker({
   placeholder = "Select date",
   locale,
   weekStartsOn,
+  navigation,
   min,
   max,
   disabledDates,
@@ -50,6 +51,7 @@ export function DatePicker({
             value={value}
             locale={locale}
             weekStartsOn={weekStartsOn}
+            navigation={navigation}
             min={min}
             max={max}
             disabledDates={disabledDates}

@@ -12,6 +12,7 @@ import type {
   ElementProps,
   ValueState,
   ControlSize,
+  FieldVariant,
   OpenState,
 } from "../../utilities/types";
 import { useControllableState } from "../../utilities/useControllableState";
@@ -37,6 +38,7 @@ export interface DropdownProps
   options: DropdownOption[];
   leadingIcon?: ReactNode;
   size?: ControlSize;
+  variant?: FieldVariant;
   disabled?: boolean;
   placeholder?: string;
 }
@@ -48,6 +50,7 @@ export function Dropdown({
   onValueChange,
   leadingIcon,
   size = "md",
+  variant = "default",
   open: controlledOpen,
   defaultOpen = false,
   onOpenChange,
@@ -154,7 +157,7 @@ export function Dropdown({
         {...props}
         ref={mergedRef}
         type="button"
-        className={cx(s.trigger, s[size], className)}
+        className={cx(s.trigger, s[size], s[variant], className)}
         aria-label={props["aria-label"] ?? label}
         aria-haspopup="listbox"
         aria-expanded={open && !disabled}
@@ -216,7 +219,11 @@ export function Dropdown({
                 onPointerMove={() => {
                   if (!o.disabled) setActive(i);
                 }}
-                onClick={() => select(i)}
+                onClick={(event) => {
+                  // Cancel the implicit label activation of the trigger.
+                  event.preventDefault();
+                  select(i);
+                }}
               >
                 {o.icon && (
                   <span className={s.icon} aria-hidden="true">

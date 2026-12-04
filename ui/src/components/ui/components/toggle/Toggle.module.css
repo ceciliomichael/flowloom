@@ -11,6 +11,23 @@
   background: color-mix(in srgb, var(--ss-panel-2), var(--ss-text) 10%);
   color: var(--ss-text);
 }
+.toggle[data-toggle-variant="solid"][aria-pressed="true"] {
+  background: var(--ss-text);
+  color: var(--ss-bg);
+}
+.toggle[data-toggle-variant="solid"][aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--ss-muted);
+}
+.toggle[data-icon-position="end"],
+.toggle[data-icon-position="bottom"] {
+  flex-direction: row-reverse;
+}
+.toggle[data-icon-position="top"] {
+  flex-direction: column;
+}
+.toggle[data-icon-position="bottom"] {
+  flex-direction: column-reverse;
+}
 @media (forced-colors: active) {
   .toggle[aria-pressed="true"] {
     outline: 1px solid Highlight;

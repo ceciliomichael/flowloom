@@ -130,3 +130,21 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.track[data-size="sm"] {
+  flex-basis: 36px;
+  width: 36px;
+  min-width: 36px;
+  max-width: 36px;
+  height: 20px;
+  min-height: 20px;
+  max-height: 20px;
+}
+.track[data-size="lg"] {
+  flex-basis: 52px;
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+}

@@ -92,3 +92,16 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.label[data-variant="card"] {
+  padding: 12px;
+  border: 1px solid var(--ss-line);
+  border-radius: var(--ss-control-radius);
+  background: var(--ss-panel);
+}
+.label[data-variant="card"]:has(input:checked) {
+  background: var(--ss-selected);
+  border-color: var(--ss-focus);
+}
+.label[data-variant="card"]:hover:not(:has(input:disabled)) {
+  box-shadow: var(--ss-hover-shadow);
+}

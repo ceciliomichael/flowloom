@@ -37,3 +37,39 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.badge {
+  gap: 4px;
+}
+.badge[data-variant="outline"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.badge[data-variant="ghost"] {
+  background: transparent;
+}
+.badge[data-variant="solid"] {
+  background: var(--ss-text);
+  color: var(--ss-bg);
+}
+.success[data-variant="solid"] {
+  background: var(--ss-green-solid);
+  color: white;
+}
+.warning[data-variant="solid"] {
+  background: var(--ss-amber-solid);
+  color: white;
+}
+.danger[data-variant="solid"] {
+  background: var(--ss-red-solid);
+  color: white;
+}
+.icon {
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.icon > svg {
+  width: 100%;
+  height: 100%;
+}

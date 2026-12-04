@@ -54,3 +54,35 @@
 .root progress::-webkit-progress-value {
   transition: width var(--ss-motion) ease;
 }
+.root {
+  --progress-color: var(--ss-text);
+}
+.root[data-tone="success"] {
+  --progress-color: var(--ss-green);
+}
+.root[data-tone="warning"] {
+  --progress-color: var(--ss-amber);
+}
+.root[data-tone="danger"] {
+  --progress-color: var(--ss-red);
+}
+.root progress::-webkit-progress-value {
+  background: var(--progress-color);
+}
+.root progress::-moz-progress-bar {
+  background: var(--progress-color);
+}
+.root[data-size="sm"] progress {
+  height: 4px;
+}
+.root[data-size="lg"] progress {
+  height: 12px;
+}
+.root[data-variant="segmented"] progress {
+  mask-image: repeating-linear-gradient(
+    to right,
+    black 0 calc(10% - 3px),
+    transparent calc(10% - 3px) 10%
+  );
+  border-radius: 2px;
+}

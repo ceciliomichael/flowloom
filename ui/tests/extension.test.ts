@@ -12,13 +12,21 @@ test('packaged extension captures and interacts with elements; visual and script
   const server = createServer((request, response) => {
     response.setHeader('Content-Type', 'text/html; charset=utf-8')
     response.end(request.url === '/frame' ? '<button id="inFrame">Frame action</button>' : `<!doctype html>
-      <label for="user">User ID</label><input id="user" />
-      <button id="search">Search</button><output id="result" style="display:inline-block;min-width:100px;min-height:20px"></output>
+      <form id="searchForm"><label for="user">User ID</label><input id="user" />
+      <button id="search" type="submit">Search</button></form><output id="result" style="display:inline-block;min-width:100px;min-height:20px"></output>
       <label for="active">Active</label><input id="active" type="checkbox"/>
       <select id="group"><option>One</option><option>Two</option></select>
       <table id="records"><tr><th>User ID</th></tr><tr><td>john@example.com</td></tr></table>
       <iframe src="/frame"></iframe>
-      <script>search.onclick = () => { result.textContent = user.value === 'john@example.com' ? user.value : 'Not found' }</script>`)
+      <script>
+        searchForm.addEventListener('submit', event => {
+          event.preventDefault();
+          result.textContent = ['john@example.com', 'dogs'].includes(user.value) ? user.value : 'Not found';
+        });
+        user.addEventListener('keydown', event => {
+          if (event.key === 'Enter') user.dataset.trustedEnter = String(event.isTrusted);
+        });
+      </script>`)
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const address = server.address()
@@ -33,6 +41,7 @@ test('packaged extension captures and interacts with elements; visual and script
     // manifest still requests host permissions through Chrome at runtime.
     const manifestPath = join(extension, 'manifest.json')
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+    assert.ok(!manifest.permissions.includes('debugger'))
     manifest.host_permissions = ['http://127.0.0.1/*']
     await writeFile(manifestPath, JSON.stringify(manifest))
     context = await chromium.launchPersistentContext(join(temp, 'profile'), {
@@ -140,6 +149,58 @@ test('packaged extension captures and interacts with elements; visual and script
     await panel.getByRole('button', { name: 'Run workflow', exact: true }).click()
     await panel.getByText('Workflow completed', { exact: true }).waitFor({ timeout: 15000 })
     assert.equal(await target.locator('#user').inputValue(), 'configured@example.com')
+    // Emulate Enter's implicit form submission without debugger permission.
+    await panel.getByRole('button', { name: 'Workflows', exact: true }).click()
+    await panel.getByRole('button', { name: 'Script', exact: true }).click()
+    await panel.getByRole('textbox', { name: 'Workflow script' }).fill(`name: Keyboard search
+steps:
+  - action: fill
+    target: configured_user
+    value: initial
+  - action: press
+    target: configured_user
+    value: Ctrl+A
+  - action: press
+    target: configured_user
+    value: Backspace
+  - action: read
+    target: configured_user
+    mode: value
+    into: cleared
+  - action: assert
+    condition: cleared == ""
+  - action: fill
+    target: configured_user
+    value: dogs
+  - action: press
+    target: configured_user
+    value: Enter
+  - action: press
+    target: configured_user
+    value: Tab
+`)
+    await panel.getByRole('button', { name: 'Visual', exact: true }).click()
+    await target.bringToFront()
+    await panel.getByRole('button', { name: 'Run workflow', exact: true }).click()
+    await panel.getByText('Workflow completed', { exact: true }).waitFor({ timeout: 15000 })
+    assert.equal(await target.locator('#result').textContent(), 'dogs')
+    assert.equal(await target.locator('#user').getAttribute('data-trusted-enter'), 'false')
+    assert.equal(await target.evaluate(() => document.activeElement?.id), 'search')
+    assert.deepEqual(await action({ action: 'press' }, search, 'Shift+Tab'), { ok: true, value: null })
+    assert.equal(await target.evaluate(() => document.activeElement?.id), 'user')
+    assert.deepEqual(await action({ action: 'press' }, user, 'Home'), { ok: true, value: null })
+    assert.deepEqual(await action({ action: 'press' }, user, 'Delete'), { ok: true, value: null })
+    assert.equal(await target.locator('#user').inputValue(), 'ogs')
+    assert.deepEqual(await action({ action: 'press' }, user, 'd'), { ok: true, value: null })
+    assert.equal(await target.locator('#user').inputValue(), 'dogs')
+    await target.locator('#user').evaluate(element => {
+      element.addEventListener('keydown', event => {
+        if ((event as KeyboardEvent).key === 'Enter') event.preventDefault()
+      }, { once: true })
+    })
+    await target.locator('#result').evaluate(element => { element.textContent = 'unchanged' })
+    assert.deepEqual(await action({ action: 'press' }, user, 'Enter'), { ok: true, value: null })
+    assert.equal(await target.locator('#result').textContent(), 'unchanged', 'Cancelled Enter must not submit')
     // Load CSV through the packaged UI and run a real data workflow.
     await panel.getByRole('button', { name: 'Data', exact: true }).click()
     await panel.locator('input[type=file][accept=".xlsx,.csv"]').setInputFiles({

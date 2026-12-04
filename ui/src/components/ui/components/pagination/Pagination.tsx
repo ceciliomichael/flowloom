@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "../button/Button";
 import { cx } from "../../utilities/classes";
-import type { RootProps } from "../../utilities/types";
+import type { ControlSize, RootProps } from "../../utilities/types";
 import { useControllableState } from "../../utilities/useControllableState";
 import s from "./Pagination.module.css";
 export interface PaginationProps extends RootProps<"nav", "onChange"> {
@@ -9,6 +9,8 @@ export interface PaginationProps extends RootProps<"nav", "onChange"> {
   defaultPage?: number;
   totalPages: number;
   onPageChange?: (page: number) => void;
+  variant?: "default" | "outline" | "ghost";
+  size?: ControlSize;
 }
 export function Pagination({
   page: controlled,
@@ -16,6 +18,8 @@ export function Pagination({
   totalPages,
   onPageChange,
   className,
+  variant = "default",
+  size = "sm",
   ...props
 }: PaginationProps) {
   const [page, setPage] = useControllableState(
@@ -37,9 +41,12 @@ export function Pagination({
       {...props}
       aria-label={props["aria-label"] ?? "Pagination"}
       className={cx(s.nav, className)}
+      data-size={size}
+      data-variant={variant}
     >
       <Button
-        size="sm"
+        size={size}
+        variant={variant === "default" ? "secondary" : variant}
         disabled={current <= 1}
         onClick={() => setPage(current - 1)}
       >
@@ -49,8 +56,14 @@ export function Pagination({
         <span key={p} className={s.item}>
           {i > 0 && p - pages[i - 1] > 1 && <span aria-hidden="true">…</span>}
           <Button
-            size="sm"
-            variant={p === current ? "primary" : "ghost"}
+            size={size}
+            variant={
+              p === current
+                ? "primary"
+                : variant === "outline"
+                  ? "outline"
+                  : "ghost"
+            }
             aria-current={p === current ? "page" : undefined}
             aria-label={"Page " + p}
             onClick={() => setPage(p)}
@@ -60,7 +73,8 @@ export function Pagination({
         </span>
       ))}
       <Button
-        size="sm"
+        size={size}
+        variant={variant === "default" ? "secondary" : variant}
         disabled={current >= total}
         onClick={() => setPage(current + 1)}
       >

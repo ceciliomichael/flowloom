@@ -18,7 +18,8 @@ interface ToggleGroupBase extends RootProps<"div", "onChange"> {
   orientation?: "horizontal" | "vertical";
   size?: ControlSize;
   iconOnly?: boolean;
-  variant?: "ghost" | "outline";
+  variant?: "ghost" | "outline" | "solid";
+  iconPosition?: "start" | "end" | "top" | "bottom";
 }
 export type ToggleGroupProps = ToggleGroupBase &
   (
@@ -34,6 +35,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
     size = "md",
     iconOnly = false,
     variant = "ghost",
+    iconPosition = "start",
     className,
     type,
     value: controlled,
@@ -72,6 +74,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
             leadingIcon={iconOnly ? undefined : item.icon}
             size={size}
             variant={variant}
+            iconPosition={iconPosition}
             disabled={disabled || item.disabled}
             onPressedChange={(next) => {
               if (Array.isArray(value))

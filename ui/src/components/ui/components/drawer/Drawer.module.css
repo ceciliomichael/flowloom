@@ -22,3 +22,41 @@
 .drawer.left {
   --ss-dialog-offset: translateX(-100%);
 }
+.drawer.drawer[data-size="sm"] {
+  width: min(320px, 100%);
+}
+.drawer.drawer[data-size="lg"] {
+  width: min(640px, 100%);
+}
+.drawer.drawer[data-size="xl"] {
+  width: min(880px, 100%);
+}
+.drawer.drawer[data-size="full"] {
+  width: 100%;
+}
+.drawer.top,
+.drawer.bottom {
+  inset: 0 0 auto;
+  width: 100%;
+  height: min(320px, 100%);
+  --ss-dialog-offset: translateY(-100%);
+}
+.drawer.bottom {
+  inset: auto 0 0;
+  --ss-dialog-offset: translateY(100%);
+}
+.drawer:is(.top, .bottom)[data-size] {
+  width: 100%;
+}
+.drawer:is(.top, .bottom)[data-size="sm"] {
+  height: min(240px, 100%);
+}
+.drawer:is(.top, .bottom)[data-size="lg"] {
+  height: min(480px, 100%);
+}
+.drawer:is(.top, .bottom)[data-size="xl"] {
+  height: min(640px, 100%);
+}
+.drawer:is(.top, .bottom)[data-size="full"] {
+  height: 100%;
+}

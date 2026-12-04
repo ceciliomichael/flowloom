@@ -15,6 +15,7 @@ export type RootProps<
 >;
 
 export type ControlSize = "sm" | "md" | "lg";
+export type FieldVariant = "default" | "outline" | "ghost";
 export type Tone = "neutral" | "success" | "warning" | "danger";
 
 export interface ValueState<T> {

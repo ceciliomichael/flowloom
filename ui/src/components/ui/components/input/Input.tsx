@@ -5,12 +5,13 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import type { ControlSize } from "../../utilities/types";
+import type { ControlSize, FieldVariant } from "../../utilities/types";
 import { cx } from "../../utilities/classes";
 import s from "./Input.module.css";
 export interface InputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   size?: ControlSize;
+  variant?: FieldVariant;
   htmlSize?: number;
   leadingIcon?: ReactNode;
   trailingIcon?: ReactNode;
@@ -20,6 +21,7 @@ export interface InputProps
 export function Input({
   className,
   size = "md",
+  variant = "default",
   htmlSize,
   leadingIcon,
   trailingIcon,
@@ -34,6 +36,7 @@ export function Input({
       size={htmlSize}
       className={cx(
         s.field,
+        s[variant],
         s[size],
         !!leadingIcon && s.leading,
         !!trailingIcon && s.trailing,
@@ -65,18 +68,20 @@ export function Input({
 }
 export interface TextareaProps
   extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  variant?: FieldVariant;
   ref?: Ref<HTMLTextAreaElement>;
   onValueChange?: (value: string) => void;
 }
 export function Textarea({
   className,
+  variant = "default",
   onChange,
   onValueChange,
   ...props
 }: TextareaProps) {
   return (
     <textarea
-      className={cx(s.field, s.textarea, className)}
+      className={cx(s.field, s.textarea, s[variant], className)}
       {...props}
       onChange={(event) => {
         onChange?.(event);

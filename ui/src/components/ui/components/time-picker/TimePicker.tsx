@@ -1,7 +1,12 @@
 "use client";
 import { Dropdown } from "../dropdown/Dropdown";
 import { cx } from "../../utilities/classes";
-import type { RootProps, ValueState, ControlSize } from "../../utilities/types";
+import type {
+  RootProps,
+  ValueState,
+  ControlSize,
+  FieldVariant,
+} from "../../utilities/types";
 import { useControllableState } from "../../utilities/useControllableState";
 import { useFormReset } from "../../utilities/useFormReset";
 import { useRef } from "react";
@@ -15,6 +20,7 @@ export interface TimePickerProps
   format?: "12h" | "24h";
   minuteStep?: number;
   size?: ControlSize;
+  variant?: FieldVariant;
   disabled?: boolean;
 }
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -28,6 +34,7 @@ export function TimePicker({
   format = "12h",
   minuteStep = 1,
   size = "md",
+  variant = "default",
   disabled,
   className,
   ...props
@@ -66,6 +73,7 @@ export function TimePicker({
     >
       <Dropdown
         label={label + " hours"}
+        variant={variant}
         size={size}
         disabled={disabled}
         value={String(twelve ? hour % 12 : hour)}
@@ -79,6 +87,7 @@ export function TimePicker({
       </span>
       <Dropdown
         label={label + " minutes"}
+        variant={variant}
         size={size}
         disabled={disabled}
         value={String(minute)}
@@ -88,6 +97,7 @@ export function TimePicker({
       {twelve && (
         <Dropdown
           label={label + " period"}
+          variant={variant}
           size={size}
           disabled={disabled}
           value={hour >= 12 ? "PM" : "AM"}

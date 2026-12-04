@@ -14,3 +14,15 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+.card[data-variant="outline"] {
+  border-color: var(--ss-line);
+  box-shadow: none;
+}
+.card[data-variant="flat"] {
+  background: transparent;
+  box-shadow: none;
+}
+.card[data-variant="recessed"] {
+  background: var(--ss-input);
+  box-shadow: var(--ss-field-shadow);
+}

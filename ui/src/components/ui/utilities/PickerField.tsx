@@ -6,7 +6,7 @@ import { cx } from "./classes";
 import { useControllableState } from "./useControllableState";
 import { useFormReset } from "./useFormReset";
 import { useMergedRef } from "./useMergedRef";
-import type { ControlSize, OpenState, RootProps } from "./types";
+import type { ControlSize, FieldVariant, OpenState, RootProps } from "./types";
 import s from "./PickerField.module.css";
 export interface PickerFieldProps
   extends RootProps<"div", "onChange">,
@@ -15,9 +15,11 @@ export interface PickerFieldProps
   name?: string;
   form?: string;
   size?: ControlSize;
+  variant?: FieldVariant;
   disabled?: boolean;
 }
 interface Props extends PickerFieldProps {
+  panelWidth?: number;
   display: string;
   serialized: string;
   reset: () => void;
@@ -44,8 +46,10 @@ export function PickerField({
   name,
   form,
   size = "md",
+  variant = "default",
   disabled,
   display,
+  panelWidth,
   serialized,
   reset,
   children,
@@ -73,6 +77,7 @@ export function PickerField({
     <div {...native} className={cx(s.root, className)} ref={merged}>
       <Popover
         label={label}
+        panelWidth={panelWidth}
         open={shown}
         onOpenChange={setShown}
         disabled={disabled}
@@ -87,7 +92,7 @@ export function PickerField({
         }
         triggerProps={{
           size,
-          className: s.trigger,
+          className: cx(s.trigger, s[variant]),
           "aria-label": label + ": " + display,
         }}
       >

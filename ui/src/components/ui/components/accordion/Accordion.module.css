@@ -80,3 +80,29 @@
 .body {
   overflow-wrap: anywhere;
 }
+.root[data-variant="separated"] .item {
+  box-shadow: none;
+  border: 1px solid var(--ss-line);
+}
+.root[data-variant="flush"] {
+  gap: 0;
+}
+.root[data-variant="flush"] .item {
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  border-bottom: 1px solid var(--ss-line);
+}
+.root[data-indicator-position="start"] .chevron {
+  order: -1;
+}
+.icon {
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.icon > svg {
+  width: 100%;
+  height: 100%;
+}

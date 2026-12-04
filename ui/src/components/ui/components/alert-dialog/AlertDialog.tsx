@@ -11,6 +11,7 @@ export interface AlertDialogProps
   onConfirm: () => void;
   confirmLabel?: string;
   cancelLabel?: string;
+  confirmTone?: "neutral" | "danger";
 }
 export function AlertDialog({
   open: controlled,
@@ -19,6 +20,7 @@ export function AlertDialog({
   onConfirm,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
+  confirmTone = "danger",
   busy = false,
   ...props
 }: AlertDialogProps) {
@@ -43,7 +45,7 @@ export function AlertDialog({
             {cancelLabel}
           </Button>
           <Button
-            variant="destructive"
+            variant={confirmTone === "danger" ? "destructive" : "primary"}
             disabled={busy}
             onClick={() => {
               onConfirm();

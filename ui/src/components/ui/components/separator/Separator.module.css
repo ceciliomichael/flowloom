@@ -11,6 +11,14 @@
   width: 1px;
   min-height: 16px;
 }
+.separator[data-variant="dashed"][data-orientation="horizontal"] {
+  background: transparent;
+  border-block-start: 1px dashed var(--ss-line);
+}
+.separator[data-variant="dashed"][data-orientation="vertical"] {
+  background: transparent;
+  border-inline-start: 1px dashed var(--ss-line);
+}
 @media (forced-colors: active) {
   .separator {
     background: ButtonText;

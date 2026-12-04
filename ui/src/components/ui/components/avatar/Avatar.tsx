@@ -7,11 +7,13 @@ export interface AvatarProps extends RootProps<"span"> {
   name: string;
   src?: string;
   size?: ControlSize;
+  shape?: "circle" | "rounded" | "square";
 }
 export function Avatar({
   name,
   src,
   size = "md",
+  shape = "circle",
   className,
   ...props
 }: AvatarProps) {
@@ -29,6 +31,7 @@ export function Avatar({
       role="img"
       aria-label={props["aria-label"] ?? name}
       className={cx(s.avatar, s[size], className)}
+      data-shape={shape}
     >
       {src && failed !== src ? (
         <img src={src} alt="" onError={() => setFailed(src)} />

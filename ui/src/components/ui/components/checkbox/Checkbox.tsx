@@ -3,16 +3,18 @@ import type { ElementProps } from "../../utilities/types";
 import s from "./Checkbox.module.css";
 export interface CheckboxProps extends ElementProps<"input", "type"> {
   label: string;
+  variant?: "default" | "card";
   onCheckedChange?: (checked: boolean) => void;
 }
 export function Checkbox({
   label,
+  variant = "default",
   onChange,
   onCheckedChange,
   ...props
 }: CheckboxProps) {
   return (
-    <label className={s.label}>
+    <label className={s.label} data-variant={variant}>
       <span className={s.control}>
         <input
           {...props}

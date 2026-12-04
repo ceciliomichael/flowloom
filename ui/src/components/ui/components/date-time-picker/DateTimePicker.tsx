@@ -8,7 +8,7 @@ import {
   type PickerFieldProps,
 } from "../../utilities/PickerField";
 import { useControllableState } from "../../utilities/useControllableState";
-import type { ValueState } from "../../utilities/types";
+import type { FieldVariant, ValueState } from "../../utilities/types";
 import { useState } from "react";
 import s from "./DateTimePicker.module.css";
 export interface DateTimePickerProps
@@ -26,12 +26,14 @@ export function DateTimePicker({
   placeholder = "Select date and time",
   locale,
   weekStartsOn,
+  navigation,
   min,
   max,
   disabledDates,
   disabled,
   format = "12h",
   minuteStep,
+  variant = "default",
   ...props
 }: DateTimePickerProps) {
   const [value, setValue, reset] = useControllableState(
@@ -56,6 +58,7 @@ export function DateTimePicker({
   return (
     <PickerField
       {...props}
+      variant={variant}
       disabled={disabled}
       display={display}
       serialized={value ?? ""}
@@ -66,11 +69,13 @@ export function DateTimePicker({
           initial={value}
           locale={locale}
           weekStartsOn={weekStartsOn}
+          navigation={navigation}
           min={min}
           max={max}
           disabledDates={disabledDates}
           format={format}
           minuteStep={minuteStep}
+          variant={variant}
           cancel={close}
           apply={(next) => {
             setValue(next);
@@ -85,17 +90,20 @@ function DateTimeContent({
   initial,
   locale,
   weekStartsOn,
+  navigation,
   min,
   max,
   disabledDates,
   format,
   minuteStep,
+  variant,
   cancel,
   apply,
 }: CalendarOptions & {
   initial: string | null;
   format: "12h" | "24h";
   minuteStep?: number;
+  variant: FieldVariant;
   cancel: () => void;
   apply: (value: string) => void;
 }) {
@@ -119,6 +127,7 @@ function DateTimeContent({
         }}
         locale={locale}
         weekStartsOn={weekStartsOn}
+        navigation={navigation}
         min={min}
         max={max}
         disabledDates={disabledDates}
@@ -132,6 +141,7 @@ function DateTimeContent({
           format={format}
           minuteStep={minuteStep}
           size="sm"
+          variant={variant}
         />
       </div>
       <div className={s.actions}>

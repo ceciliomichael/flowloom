@@ -32,3 +32,9 @@
   height: 100%;
   object-fit: cover;
 }
+.avatar[data-shape="rounded"] {
+  border-radius: var(--ss-control-radius);
+}
+.avatar[data-shape="square"] {
+  border-radius: 0;
+}

@@ -1,6 +1,6 @@
 "use client";
 import type { SelectHTMLAttributes, Ref } from "react";
-import type { ControlSize } from "../../utilities/types";
+import type { ControlSize, FieldVariant } from "../../utilities/types";
 import { cx } from "../../utilities/classes";
 import { Chevron } from "../../utilities/Chevron";
 import s from "./Select.module.css";
@@ -17,6 +17,7 @@ export interface SelectProps
   > {
   label: string;
   size?: ControlSize;
+  variant?: FieldVariant;
   options: SelectOption[];
   value?: string;
   defaultValue?: string;
@@ -27,6 +28,7 @@ export interface SelectProps
 export function Select({
   label,
   size = "md",
+  variant = "default",
   options,
   value,
   defaultValue,
@@ -42,7 +44,7 @@ export function Select({
       <select
         {...props}
         ref={ref}
-        className={cx(s.field, s[size], className)}
+        className={cx(s.field, s[size], s[variant], className)}
         aria-label={props["aria-label"] ?? label}
         value={value}
         defaultValue={

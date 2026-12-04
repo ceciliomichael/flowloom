@@ -52,6 +52,22 @@
   background: var(--ss-hover);
   color: var(--ss-text);
 }
+.outline {
+  background: transparent;
+  border-color: var(--ss-line);
+}
+.outline:hover:not(:disabled) {
+  background: var(--ss-hover);
+}
+.link {
+  background: transparent;
+  color: var(--ss-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link:hover:not(:disabled) {
+  color: var(--ss-muted);
+}
 .destructive {
   background: var(--ss-red-bg);
   color: var(--ss-red);

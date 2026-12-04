@@ -18,3 +18,11 @@
   padding: 0;
   flex: none;
 }
+.nav[data-size="md"] .item > button {
+  width: 36px;
+  height: 36px;
+}
+.nav[data-size="lg"] .item > button {
+  width: 44px;
+  height: 44px;
+}

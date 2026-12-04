@@ -14,6 +14,19 @@
 .dialog::backdrop {
   background: var(--ss-overlay);
 }
+.dialog[data-size="sm"] {
+  width: min(340px, calc(100% - 32px));
+}
+.dialog[data-size="lg"] {
+  width: min(640px, calc(100% - 32px));
+}
+.dialog[data-size="xl"] {
+  width: min(880px, calc(100% - 32px));
+}
+.dialog[data-size="full"] {
+  width: calc(100% - 32px);
+  height: calc(100% - 32px);
+}
 .header {
   display: flex;
   justify-content: space-between;

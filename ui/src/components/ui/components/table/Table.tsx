@@ -7,19 +7,30 @@ export interface TableProps extends RootProps<"table"> {
   children: ReactNode;
   caption?: string;
   wrapperClassName?: string;
+  variant?: "default" | "striped" | "outline" | "flat";
+  density?: "default" | "compact";
+  cellAlign?: "start" | "center" | "end";
 }
 export function Table({
   columns,
   children,
   caption,
   wrapperClassName,
+  variant = "default",
+  density = "default",
+  cellAlign = "start",
   className,
   ...props
 }: TableProps) {
   return (
-    <div className={cx(s.wrap, wrapperClassName)}>
+    <div className={cx(s.wrap, wrapperClassName)} data-variant={variant}>
       <div className={s.scroll}>
-        <table {...props} className={cx(s.table, className)}>
+        <table
+          {...props}
+          className={cx(s.table, className)}
+          data-density={density}
+          data-align={cellAlign}
+        >
           {caption && <caption>{caption}</caption>}
           <thead>
             <tr>

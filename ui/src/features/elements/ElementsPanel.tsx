@@ -55,11 +55,11 @@ export function CaptureDialog({ locator, elements, onClose, onSave }: {
       onClick={() => onSave({ ...locator, name: name.trim(), id }, configuredStep)}>{step ? 'Save element & action' : 'Save element'}</Button></>}>
     <div className={common.stack}>
       <div className={common.row}><Badge>{locator.role || locator.tag}</Badge><span className={common.muted}>{locator.topFrame ? 'Main page' : 'Inside frame'}</span></div>
-      <label className={common.field}><span>Display name</span><Input value={name} onValueChange={setName} /></label>
-      <label className={common.field}><span>Script reference ID</span><Input value={id} onValueChange={setId} /></label>
+      <label className={common.field}><span>Display name</span><Input size="md" value={name} onValueChange={setName} /></label>
+      <label className={common.field}><span>Script reference ID</span><Input size="md" value={id} onValueChange={setId} /></label>
       {!valid && <p className={common.danger}>Choose a unique ID using letters, numbers, underscores or hyphens.</p>}
       <div className={common.field}><span>Interaction to add to workflow</span>
-        <Dropdown label="Interaction" value={step?.action ?? 'none'} options={operations} onValueChange={value => {
+        <Dropdown label="Interaction" size="md" value={step?.action ?? 'none'} options={operations} onValueChange={value => {
           setStep(value === 'none' ? null : newStep(value as Action, id))
         }} /></div>
       {step && step.action !== 'click' && <div className={common.stack}>

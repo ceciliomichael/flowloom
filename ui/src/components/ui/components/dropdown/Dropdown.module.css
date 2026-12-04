@@ -1,3 +1,9 @@
+.outline {
+  composes: outline from "../../styles/fields.module.css";
+}
+.ghost {
+  composes: ghost from "../../styles/fields.module.css";
+}
 .root {
   position: relative;
   min-width: 0;

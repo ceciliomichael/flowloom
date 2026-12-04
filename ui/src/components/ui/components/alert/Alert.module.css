@@ -50,3 +50,24 @@
   composes: compact from "../../styles/typography.module.css";
   line-height: var(--ss-line-control);
 }
+.alert[data-variant="outline"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.alert[data-variant="solid"] {
+  background: var(--ss-text);
+  color: var(--ss-bg);
+  box-shadow: none;
+}
+.success[data-variant="solid"] {
+  background: var(--ss-green-solid);
+  color: white;
+}
+.warning[data-variant="solid"] {
+  background: var(--ss-amber-solid);
+  color: white;
+}
+.danger[data-variant="solid"] {
+  background: var(--ss-red-solid);
+  color: white;
+}

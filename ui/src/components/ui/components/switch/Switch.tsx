@@ -1,7 +1,11 @@
 "use client";
 import { useId, useRef } from "react";
 import { cx } from "../../utilities/classes";
-import type { CheckedState, ElementProps } from "../../utilities/types";
+import type {
+  CheckedState,
+  ControlSize,
+  ElementProps,
+} from "../../utilities/types";
 import { useControllableState } from "../../utilities/useControllableState";
 import { useMergedRef } from "../../utilities/useMergedRef";
 import { useFormReset } from "../../utilities/useFormReset";
@@ -15,6 +19,7 @@ export interface SwitchProps
     CheckedState {
   label: string;
   value?: string;
+  size?: ControlSize;
 }
 export function Switch({
   checked: controlled,
@@ -23,6 +28,7 @@ export function Switch({
   label,
   name,
   value = "on",
+  size = "md",
   disabled = false,
   className,
   id: providedId,
@@ -56,6 +62,7 @@ export function Switch({
           if (!event.defaultPrevented) setChecked(!checked);
         }}
         className={cx(s.track, className)}
+        data-size={size}
       >
         <svg
           className={s.graphic}

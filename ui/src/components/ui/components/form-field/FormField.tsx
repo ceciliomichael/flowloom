@@ -9,6 +9,7 @@ export interface FormFieldProps extends RootProps<"div"> {
   error?: string;
   children: ReactNode;
   required?: boolean;
+  orientation?: "horizontal" | "vertical";
 }
 export function FormField({
   label,
@@ -17,16 +18,25 @@ export function FormField({
   error,
   children,
   required,
+  orientation = "vertical",
   className,
   ...props
 }: FormFieldProps) {
   return (
-    <div {...props} className={cx(s.field, className)}>
+    <div
+      {...props}
+      className={cx(s.field, className)}
+      data-orientation={orientation}
+    >
       <label htmlFor={htmlFor}>
         {label}
         {required && <span aria-hidden="true"> *</span>}
       </label>
-      {children}
+      {orientation === "horizontal" ? (
+        <div className={s.control}>{children}</div>
+      ) : (
+        children
+      )}
       {description && (
         <small id={htmlFor + "-description"}>{description}</small>
       )}

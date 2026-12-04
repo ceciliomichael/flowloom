@@ -10,7 +10,8 @@ export interface ToggleProps
   onPressedChange?: (pressed: boolean) => void;
   label?: string;
   iconOnly?: boolean;
-  variant?: "ghost" | "outline";
+  variant?: "ghost" | "outline" | "solid";
+  iconPosition?: "start" | "end" | "top" | "bottom";
 }
 export function Toggle({
   pressed: controlled,
@@ -19,6 +20,7 @@ export function Toggle({
   label,
   iconOnly = false,
   variant = "ghost",
+  iconPosition = "start",
   className,
   children,
   ...props
@@ -33,6 +35,8 @@ export function Toggle({
     variant:
       variant === "outline" ? ("secondary" as const) : ("ghost" as const),
     className: cx(s.toggle, className),
+    "data-toggle-variant": variant,
+    "data-icon-position": iconPosition,
     "aria-pressed": pressed,
     onClick: () => setPressed(!pressed),
   };

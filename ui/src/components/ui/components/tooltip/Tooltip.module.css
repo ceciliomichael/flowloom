@@ -49,3 +49,51 @@
   max-width: min(240px, calc(100vw - 32px));
   overflow-wrap: anywhere;
 }
+.tip:not([data-ss-floating])[data-side="bottom"] {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+.tip:not([data-ss-floating])[data-side="left"] {
+  right: calc(100% + 8px);
+  left: auto;
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tip:not([data-ss-floating])[data-side="right"] {
+  left: calc(100% + 8px);
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tip:not([data-ss-floating]):is(
+    [data-side="top"],
+    [data-side="bottom"]
+  )[data-align="start"] {
+  left: auto;
+  inset-inline-start: 0;
+  transform: none;
+}
+.tip:not([data-ss-floating]):is(
+    [data-side="top"],
+    [data-side="bottom"]
+  )[data-align="end"] {
+  left: auto;
+  inset-inline-end: 0;
+  transform: none;
+}
+.tip:not([data-ss-floating]):is(
+    [data-side="left"],
+    [data-side="right"]
+  )[data-align="start"] {
+  top: 0;
+  transform: none;
+}
+.tip:not([data-ss-floating]):is(
+    [data-side="left"],
+    [data-side="right"]
+  )[data-align="end"] {
+  top: auto;
+  bottom: 0;
+  transform: none;
+}

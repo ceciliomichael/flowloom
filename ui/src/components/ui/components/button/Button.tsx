@@ -9,7 +9,13 @@ import type { ControlSize } from "../../utilities/types";
 import { cx } from "../../utilities/classes";
 import s from "./Button.module.css";
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost" | "destructive";
+  variant?:
+    | "primary"
+    | "secondary"
+    | "ghost"
+    | "destructive"
+    | "outline"
+    | "link";
   size?: ControlSize;
   leadingIcon?: ReactNode;
   trailingIcon?: ReactNode;

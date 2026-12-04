@@ -14,6 +14,13 @@ html, body, #root { min-height: 100%; margin: 0; }
 body { background: var(--auto-bg); color: var(--auto-fg); font-size: 13px; }
 * { box-sizing: border-box; }
 button, input, select, textarea { font: inherit; }
+/* Give native single-line editors room for descenders without enlarging the control. */
+body input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="password"], [type="tel"], [type="url"], [type="number"]) {
+  line-height: calc(var(--ss-line-control) + 4px);
+  padding-block:
+    max(0px, calc(var(--ss-native-block-padding) - 2px - var(--ss-native-text-shift, 0px)))
+    max(0px, calc(var(--ss-native-block-padding) - 2px + var(--ss-native-text-shift, 0px)));
+}
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 a { color: var(--auto-accent); }

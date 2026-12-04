@@ -93,3 +93,22 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.group[data-variant="card"] .option {
+  padding: 12px;
+  border: 1px solid var(--ss-line);
+  border-radius: var(--ss-control-radius);
+  background: var(--ss-panel);
+}
+.group[data-variant="card"] .option:has(input:checked) {
+  background: var(--ss-selected);
+  border-color: var(--ss-focus);
+}
+.group[data-variant="card"] .option:hover:not(:has(input:disabled)) {
+  box-shadow: var(--ss-hover-shadow);
+}
+.optionDescription {
+  display: block;
+  margin-top: 4px;
+  color: var(--ss-muted);
+  font-size: var(--ss-font-size-small);
+}

@@ -15,10 +15,14 @@ import s from "./Tooltip.module.css";
 export interface TooltipProps extends RootProps<"span", "content"> {
   content: ReactNode;
   children: ReactNode;
+  side?: "top" | "bottom" | "left" | "right";
+  align?: "start" | "center" | "end";
 }
 export function Tooltip({
   content,
   children,
+  side = "top",
+  align = "center",
   className,
   onPointerEnter,
   onPointerLeave,
@@ -34,7 +38,7 @@ export function Tooltip({
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const open = !dismissed && (hovered || focused);
-  useFloatingLayer(anchor, tip, open, { side: "top", align: "center", gap: 8 });
+  useFloatingLayer(anchor, tip, open, { side, align, gap: 8 });
   const child =
     isValidElement<{ tabIndex?: number; "aria-describedby"?: string }>(
       children,
@@ -93,7 +97,14 @@ export function Tooltip({
       >
         {trigger}
       </span>
-      <span ref={tip} id={id} role="tooltip" className={s.tip}>
+      <span
+        ref={tip}
+        id={id}
+        role="tooltip"
+        className={s.tip}
+        data-side={side}
+        data-align={align}
+      >
         {content}
       </span>
     </span>

@@ -4,10 +4,11 @@ import {
   useLayoutEffect,
   useRef,
   useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../../utilities/classes";
-import type { RootProps, OpenState } from "../../utilities/types";
+import type { RootProps, OpenState, Tone } from "../../utilities/types";
 import { useControllableState } from "../../utilities/useControllableState";
 import { IconButton } from "../button/Button";
 import { CloseIcon } from "../../utilities/CloseIcon";
@@ -21,6 +22,9 @@ export interface ToastProps
   description?: string;
   dismissLabel?: string;
   duration?: number;
+  tone?: Tone;
+  variant?: "default" | "soft" | "outline";
+  icon?: ReactNode;
 }
 export function Toast({
   open: controlled,
@@ -30,6 +34,9 @@ export function Toast({
   description,
   dismissLabel = "Dismiss notification",
   duration = 0,
+  tone = "neutral",
+  variant = "default",
+  icon,
   className,
   ref,
   ...props
@@ -82,7 +89,12 @@ export function Toast({
       aria-atomic="true"
     >
       {open && (
-        <div className={s.toast}>
+        <div className={s.toast} data-tone={tone} data-variant={variant}>
+          {icon && (
+            <span className={s.icon} aria-hidden="true">
+              {icon}
+            </span>
+          )}
           <div>
             <strong>{title}</strong>
             {description && <p>{description}</p>}

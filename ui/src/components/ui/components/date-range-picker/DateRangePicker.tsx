@@ -23,6 +23,7 @@ export interface DateRangePickerProps
     ValueState<DateRange> {
   placeholder?: string;
   presets?: DateRangePreset[];
+  numberOfMonths?: 1 | 2;
 }
 export function DateRangePicker({
   value: controlled,
@@ -30,6 +31,8 @@ export function DateRangePicker({
   onValueChange,
   placeholder = "Select date range",
   presets = [],
+  numberOfMonths = 1,
+  navigation,
   locale,
   weekStartsOn,
   min,
@@ -66,6 +69,7 @@ export function DateRangePicker({
   return (
     <PickerField
       {...props}
+      panelWidth={numberOfMonths === 2 ? 484 : undefined}
       disabled={disabled}
       display={display}
       serialized={value.start && value.end ? JSON.stringify(value) : ""}
@@ -75,6 +79,8 @@ export function DateRangePicker({
         <div className={s.content}>
           <Calendar
             mode="range"
+            numberOfMonths={numberOfMonths}
+            navigation={navigation}
             value={value}
             locale={locale}
             weekStartsOn={weekStartsOn}

@@ -7,17 +7,19 @@ export interface EmptyStateProps extends RootProps<"div", "title"> {
   description?: string;
   icon?: ReactNode;
   action?: ReactNode;
+  size?: "default" | "compact";
 }
 export function EmptyState({
   title,
   description,
   icon,
   action,
+  size = "default",
   className,
   ...props
 }: EmptyStateProps) {
   return (
-    <div {...props} className={cx(s.root, className)}>
+    <div {...props} className={cx(s.root, className)} data-size={size}>
       {icon && (
         <span className={s.icon} aria-hidden="true">
           {icon}

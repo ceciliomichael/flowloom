@@ -17,6 +17,7 @@ export interface PopoverProps extends RootProps<"div", "onChange">, OpenState {
   side?: "top" | "bottom" | "left" | "right";
   align?: "start" | "center" | "end";
   disabled?: boolean;
+  panelWidth?: number | string;
 }
 export function Popover({
   label,
@@ -30,6 +31,7 @@ export function Popover({
   side = "bottom",
   align = "start",
   disabled = false,
+  panelWidth,
   className,
   ref,
   onKeyDown,
@@ -111,6 +113,13 @@ export function Popover({
           ref={panel}
           tabIndex={-1}
           className={s.panel}
+          style={
+            panelWidth === undefined
+              ? undefined
+              : {
+                  width: `min(${typeof panelWidth === "number" ? panelWidth + "px" : panelWidth}, calc(100vw - 48px))`,
+                }
+          }
           data-side={side}
           data-align={align}
         >

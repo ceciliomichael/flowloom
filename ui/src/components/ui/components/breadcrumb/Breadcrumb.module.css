@@ -1,3 +1,10 @@
+.customSeparator {
+  color: var(--ss-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
 .nav {
   font:
     var(--ss-weight-regular) var(--ss-font-size-control) /

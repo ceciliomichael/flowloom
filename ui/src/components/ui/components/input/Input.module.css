@@ -1,4 +1,11 @@
+.outline {
+  composes: outline from "../../styles/fields.module.css";
+}
+.ghost {
+  composes: ghost from "../../styles/fields.module.css";
+}
 .field {
+  composes: native from "../../styles/typography.module.css";
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
@@ -23,15 +30,20 @@
 input.field {
   display: block;
   min-height: 36px;
-  padding-block: 9px;
+  --ss-native-block-padding: 9px;
+  padding-block: calc(
+      var(--ss-native-block-padding) -
+      var(--ss-native-text-shift)
+    )
+    calc(var(--ss-native-block-padding) + var(--ss-native-text-shift));
 }
 input.field.sm {
   min-height: 30px;
-  padding-block: 6px;
+  --ss-native-block-padding: 6px;
 }
 input.field.lg {
   min-height: 44px;
-  padding-block: 13px;
+  --ss-native-block-padding: 13px;
 }
 .field:hover:not(:disabled) {
   box-shadow: var(--ss-field-hover-shadow);

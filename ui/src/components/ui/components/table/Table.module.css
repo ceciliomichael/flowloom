@@ -58,3 +58,25 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.wrap[data-variant="outline"] {
+  box-shadow: 0 0 0 1px var(--ss-line);
+}
+.wrap[data-variant="flat"] {
+  background: transparent;
+  box-shadow: none;
+}
+.wrap[data-variant="striped"] tbody tr:nth-child(even) {
+  background: var(--ss-panel-2);
+}
+.wrap[data-variant="striped"] tbody tr:hover {
+  background: var(--ss-hover);
+}
+.table[data-density="compact"] :is(th, td) {
+  padding: 8px 12px;
+}
+.table[data-align="center"] {
+  text-align: center;
+}
+.table[data-align="end"] {
+  text-align: end;
+}

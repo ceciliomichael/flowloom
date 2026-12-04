@@ -14,6 +14,7 @@ export interface Question {
   type: "single" | "multiple";
   options: RadioOption[];
   disabled?: boolean;
+  variant?: "default" | "card";
 }
 export type QuestionnaireAnswers = Record<string, string | string[]>;
 export interface QuestionnaireProps
@@ -45,6 +46,7 @@ function QuestionField({
           description={question.description}
           value={typeof answer === "string" ? answer : ""}
           options={question.options}
+          variant={question.variant}
           disabled={inactive}
           onValueChange={onChange}
         />
@@ -64,6 +66,7 @@ function QuestionField({
             <Checkbox
               key={option.value}
               label={option.label}
+              variant={question.variant}
               checked={choices.includes(option.value)}
               disabled={option.disabled || inactive}
               onCheckedChange={(checked) =>

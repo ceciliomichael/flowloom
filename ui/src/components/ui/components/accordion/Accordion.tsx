@@ -11,6 +11,7 @@ export interface AccordionItem {
   title: string;
   content: ReactNode;
   disabled?: boolean;
+  icon?: ReactNode;
 }
 function Item({
   item,
@@ -33,6 +34,11 @@ function Item({
         disabled={item.disabled}
         onClick={onToggle}
       >
+        {item.icon && (
+          <span className={s.icon} aria-hidden="true">
+            {item.icon}
+          </span>
+        )}
         <span className={s.title} title={item.title}>
           {item.title}
         </span>
@@ -57,9 +63,13 @@ export interface AccordionProps
   extends RootProps<"div", "onChange">,
     ValueState<string[]> {
   items: AccordionItem[];
+  variant?: "default" | "separated" | "flush";
+  indicatorPosition?: "start" | "end";
 }
 export function Accordion({
   items,
+  variant = "default",
+  indicatorPosition = "end",
   value: controlled,
   defaultValue = [],
   onValueChange,
@@ -72,7 +82,12 @@ export function Accordion({
     onValueChange,
   );
   return (
-    <div {...props} className={cx(s.root, className)}>
+    <div
+      {...props}
+      className={cx(s.root, className)}
+      data-variant={variant}
+      data-indicator-position={indicatorPosition}
+    >
       {items.map((item) => (
         <Item
           key={item.id}

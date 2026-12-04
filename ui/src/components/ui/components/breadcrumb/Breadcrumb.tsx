@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cx } from "../../utilities/classes";
 import type { RootProps } from "../../utilities/types";
 import { Chevron } from "../../utilities/Chevron";
@@ -9,13 +10,22 @@ export interface BreadcrumbItem {
 export interface BreadcrumbProps extends RootProps<"nav"> {
   items: BreadcrumbItem[];
   label?: string;
+  separator?: ReactNode;
+  maxItems?: number;
 }
 export function Breadcrumb({
   items,
   label = "Breadcrumb",
+  separator,
+  maxItems,
   className,
   ...props
 }: BreadcrumbProps) {
+  const limit = Math.max(3, Math.floor(maxItems ?? items.length));
+  const hidden = items.length > limit;
+  const visible = hidden
+    ? [items[0], null, ...items.slice(-(limit - 2))]
+    : items;
   return (
     <nav
       {...props}
@@ -23,10 +33,27 @@ export function Breadcrumb({
       className={cx(s.nav, className)}
     >
       <ol>
-        {items.map((item, i) => (
+        {visible.map((item, i) => (
           <li key={i}>
-            {i > 0 && <Chevron className={s.separator} />}
-            {i === items.length - 1 ? (
+            {i > 0 &&
+              (separator == null ? (
+                <Chevron className={s.separator} />
+              ) : (
+                <span className={s.customSeparator} aria-hidden="true">
+                  {separator}
+                </span>
+              ))}
+            {item === null ? (
+              <span
+                title={items
+                  .slice(1, items.length - (limit - 2))
+                  .map((item) => item.label)
+                  .join(" / ")}
+                aria-label="Intermediate pages omitted"
+              >
+                …
+              </span>
+            ) : i === visible.length - 1 ? (
               <span className={s.text} aria-current="page">
                 {item.label}
               </span>

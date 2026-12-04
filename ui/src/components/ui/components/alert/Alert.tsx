@@ -7,11 +7,13 @@ export interface AlertProps extends RootProps<"div", "title"> {
   children?: ReactNode;
   tone?: Tone;
   icon?: ReactNode;
+  variant?: "soft" | "outline" | "solid";
 }
 export function Alert({
   title,
   children,
   tone = "neutral",
+  variant = "soft",
   icon,
   className,
   ...props
@@ -21,6 +23,7 @@ export function Alert({
       {...props}
       role={props.role ?? (tone === "danger" ? "alert" : "status")}
       className={cx(s.alert, s[tone], className)}
+      data-variant={variant}
     >
       <strong>
         {icon && (

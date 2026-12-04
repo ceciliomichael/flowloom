@@ -7,6 +7,7 @@ export interface RadioOption {
   value: string;
   label: string;
   disabled?: boolean;
+  description?: string;
 }
 export interface RadioGroupProps
   extends RootProps<"fieldset", "onChange">,
@@ -16,6 +17,7 @@ export interface RadioGroupProps
   name?: string;
   description?: string;
   disabled?: boolean;
+  variant?: "default" | "card";
 }
 export function RadioGroup({
   label,
@@ -26,6 +28,7 @@ export function RadioGroup({
   name,
   description,
   disabled,
+  variant = "default",
   className,
   ...props
 }: RadioGroupProps) {
@@ -34,6 +37,7 @@ export function RadioGroup({
     <fieldset
       {...props}
       className={cx(s.group, className)}
+      data-variant={variant}
       disabled={disabled}
       aria-describedby={
         [
@@ -67,7 +71,14 @@ export function RadioGroup({
             disabled={option.disabled}
             onChange={() => onValueChange?.(option.value)}
           />
-          <span className={s.text}>{option.label}</span>
+          <span className={s.text}>
+            {option.label}
+            {option.description && (
+              <small className={s.optionDescription}>
+                {option.description}
+              </small>
+            )}
+          </span>
         </label>
       ))}
     </fieldset>

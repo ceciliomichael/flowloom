@@ -1,7 +1,7 @@
 "use client";
 import { useId, useRef, type ReactNode, type KeyboardEvent } from "react";
 import { cx } from "../../utilities/classes";
-import type { RootProps, ValueState } from "../../utilities/types";
+import type { ControlSize, RootProps, ValueState } from "../../utilities/types";
 import { useControllableState } from "../../utilities/useControllableState";
 import s from "./Tabs.module.css";
 export interface TabItem {
@@ -9,12 +9,20 @@ export interface TabItem {
   label: string;
   content: ReactNode;
   disabled?: boolean;
+  icon?: ReactNode;
 }
 export interface TabsProps
   extends RootProps<"div", "onChange">,
     ValueState<string> {
   label: string;
   items: TabItem[];
+  variant?: "default" | "line" | "ghost";
+  selectedStyle?: "default" | "ghost" | "none";
+  indicator?: "auto" | "top" | "bottom" | "start" | "end" | "none";
+  iconPosition?: "start" | "end" | "top" | "bottom";
+  orientation?: "horizontal" | "vertical";
+  size?: ControlSize;
+  fullWidth?: boolean;
 }
 export function Tabs({
   label,
@@ -22,6 +30,13 @@ export function Tabs({
   defaultValue,
   items,
   onValueChange,
+  variant = "default",
+  selectedStyle = "default",
+  indicator = "auto",
+  iconPosition = "start",
+  orientation = "horizontal",
+  size = "sm",
+  fullWidth = false,
   className,
   ...props
 }: TabsProps) {
@@ -38,9 +53,21 @@ export function Tabs({
   const current =
     selected >= 0 ? selected : items.findIndex((item) => !item.disabled);
   function key(e: KeyboardEvent<HTMLButtonElement>, index: number) {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const arrows =
+      orientation === "vertical"
+        ? ["ArrowUp", "ArrowDown"]
+        : ["ArrowLeft", "ArrowRight"];
+    if (![...arrows, "Home", "End"].includes(e.key)) return;
     e.preventDefault();
-    const step = e.key === "ArrowLeft" || e.key === "End" ? -1 : 1;
+    const rtl =
+      orientation === "horizontal" &&
+      getComputedStyle(e.currentTarget).direction === "rtl";
+    const step =
+      e.key === "Home"
+        ? 1
+        : e.key === "End"
+          ? -1
+          : (e.key === arrows[0] ? -1 : 1) * (rtl ? -1 : 1);
     let next = e.key === "Home" ? -1 : e.key === "End" ? items.length : index;
     for (let i = 0; i < items.length; i++) {
       next = (next + step + items.length) % items.length;
@@ -52,11 +79,30 @@ export function Tabs({
     }
   }
   return (
-    <div {...props} className={cx(s.root, className)}>
+    <div
+      {...props}
+      className={cx(s.root, className)}
+      data-orientation={orientation}
+    >
       <div
         role="tablist"
         aria-label={props["aria-label"] ?? label}
         className={s.list}
+        aria-orientation={orientation}
+        data-variant={variant}
+        data-selected-style={selectedStyle}
+        data-indicator={
+          indicator === "auto"
+            ? variant === "line"
+              ? orientation === "vertical"
+                ? "end"
+                : "bottom"
+              : "none"
+            : indicator
+        }
+        data-icon-position={iconPosition}
+        data-size={size}
+        data-full-width={fullWidth}
       >
         {items.map((item, i) => (
           <button
@@ -74,6 +120,11 @@ export function Tabs({
             onClick={() => setValue(item.value)}
             onKeyDown={(e) => key(e, i)}
           >
+            {item.icon && (
+              <span className={s.icon} aria-hidden="true">
+                {item.icon}
+              </span>
+            )}
             <span className={s.label}>{item.label}</span>
           </button>
         ))}

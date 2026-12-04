@@ -22,6 +22,7 @@ export interface DialogProps
   role?: "dialog" | "alertdialog";
   hideClose?: boolean;
   closeOnBackdrop?: boolean;
+  size?: "sm" | "md" | "lg" | "xl" | "full";
 }
 
 export function Dialog({
@@ -29,6 +30,7 @@ export function Dialog({
   defaultOpen = false,
   onOpenChange,
   title,
+  size = "md",
   description,
   children,
   actions,
@@ -69,6 +71,7 @@ export function Dialog({
       ref={mergedRef}
       id={providedId}
       className={cx(s.dialog, className)}
+      data-size={size}
       role={role}
       aria-labelledby={props["aria-labelledby"] ?? id}
       aria-describedby={

@@ -22,6 +22,8 @@ export interface MenuItem {
   disabled?: boolean;
   danger?: boolean;
   icon?: ReactNode;
+  group?: string;
+  separatorBefore?: boolean;
 }
 export interface DropdownMenuProps
   extends RootProps<"div", "onChange">,
@@ -119,6 +121,18 @@ export function DropdownMenu({
     }
   }
   const iconTrigger = iconOnly && triggerContent != null;
+  const groups: {
+    label?: string;
+    entries: { item: MenuItem; index: number }[];
+  }[] = [];
+  items.forEach((item, index) => {
+    const previous = groups[groups.length - 1];
+    if (previous && previous.label === item.group) {
+      previous.entries.push({ item, index });
+    } else {
+      groups.push({ label: item.group, entries: [{ item, index }] });
+    }
+  });
   const buttonProps: ButtonProps = {
     ...triggerProps,
     ref: trigger,
@@ -182,32 +196,56 @@ export function DropdownMenu({
           data-align={align}
         >
           <div className={s.scroll} role="presentation">
-            {items.map((item, i) => (
-              <button
-                key={item.id}
-                ref={(el) => {
-                  refs.current[i] = el;
-                }}
-                type="button"
-                role="menuitem"
-                disabled={item.disabled}
-                tabIndex={-1}
-                data-danger={item.danger}
-                onFocus={() => setActive(i)}
-                onClick={() => {
-                  close();
-                  item.onSelect();
-                }}
+            {groups.map((group, groupIndex) => (
+              <div
+                key={group.entries[0].item.id}
+                role={group.label ? "group" : "presentation"}
+                aria-label={group.label}
+                className={s.group}
               >
-                {item.icon && (
-                  <span className={s.icon} aria-hidden="true">
-                    {item.icon}
-                  </span>
+                {groupIndex > 0 && (
+                  <div role="separator" className={s.separator} />
                 )}
-                <span className={s.label} title={item.label}>
-                  {item.label}
-                </span>
-              </button>
+                {group.label && (
+                  <div className={s.groupLabel} aria-hidden="true">
+                    {group.label}
+                  </div>
+                )}
+                {group.entries.map(({ item, index: i }) => (
+                  <div key={item.id} role="presentation" className={s.entry}>
+                    {item.separatorBefore &&
+                      !(groupIndex > 0 && i === group.entries[0].index) && (
+                        <div role="separator" className={s.separator} />
+                      )}
+                    <button
+                      key={item.id}
+                      ref={(el) => {
+                        refs.current[i] = el;
+                      }}
+                      type="button"
+                      role="menuitem"
+                      disabled={item.disabled}
+                      tabIndex={-1}
+                      data-danger={item.danger}
+                      onFocus={() => setActive(i)}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        close();
+                        item.onSelect();
+                      }}
+                    >
+                      {item.icon && (
+                        <span className={s.icon} aria-hidden="true">
+                          {item.icon}
+                        </span>
+                      )}
+                      <span className={s.label} title={item.label}>
+                        {item.label}
+                      </span>
+                    </button>
+                  </div>
+                ))}
+              </div>
             ))}
           </div>
         </div>
