@@ -1,0 +1,95 @@
+.group {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  color: var(--ss-text);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
+}
+.group legend {
+  font-weight: 550;
+  margin-bottom: 10px;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.option input {
+  appearance: none;
+  box-sizing: border-box;
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--ss-input);
+  box-shadow: var(--ss-field-shadow);
+  display: grid;
+  place-items: center;
+  cursor: inherit;
+  transition:
+    background-color var(--ss-motion),
+    box-shadow var(--ss-motion);
+}
+.option input::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--ss-text);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.65);
+  transition:
+    opacity var(--ss-motion),
+    transform var(--ss-motion);
+}
+.option input:checked::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.option:hover input:not(:disabled) {
+  background: var(--ss-hover);
+  box-shadow: var(--ss-field-hover-shadow);
+}
+.option input:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 3px;
+}
+.option:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .option input {
+    appearance: auto;
+  }
+  .option input::after {
+    display: none;
+  }
+}
+
+.group legend,
+.option {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  composes: compact from "../../styles/typography.module.css";
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: 0;
+  color: var(--ss-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

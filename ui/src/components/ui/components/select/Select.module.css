@@ -1,0 +1,83 @@
+.wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+.field {
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 9px 12px;
+  padding-inline-end: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--ss-control-radius);
+  background: var(--ss-input);
+  color: var(--ss-text);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
+  box-shadow: var(--ss-field-shadow);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ss-motion),
+    box-shadow var(--ss-motion);
+}
+.field:hover:not(:disabled),
+.field:focus {
+  background: var(--ss-field-focus);
+  box-shadow: var(--ss-field-hover-shadow);
+}
+.field:focus {
+  outline: none;
+}
+.field:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
+}
+.field[aria-invalid="true"] {
+  border-color: var(--ss-red);
+}
+.field:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.chevron {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 12px;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--ss-muted);
+  pointer-events: none;
+}
+.wrap:has(.field:disabled) .chevron {
+  opacity: 0.45;
+}
+@media (forced-colors: active) {
+  .field {
+    appearance: auto;
+    padding-inline-end: 12px;
+  }
+  .chevron {
+    display: none;
+  }
+  .field:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+.field.sm {
+  min-height: 30px;
+  padding-block: 6px;
+}
+.field.lg {
+  min-height: 44px;
+  padding-block: 13px;
+}

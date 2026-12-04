@@ -1,0 +1,125 @@
+.button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--ss-control-radius);
+  font:
+    var(--ss-weight-medium) var(--ss-font-size-control) / var(--ss-line-control)
+    var(--ss-font);
+  color: var(--ss-text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--ss-motion),
+    box-shadow var(--ss-motion);
+}
+.sm {
+  padding: 5px 10px;
+  min-height: 30px;
+}
+.md {
+  padding: 8px 13px;
+  min-height: 36px;
+}
+.lg {
+  padding: 10px 18px;
+  min-height: 44px;
+}
+.primary {
+  background: var(--ss-text);
+  color: var(--ss-bg);
+  box-shadow: var(--ss-field-shadow);
+}
+.primary:hover:not(:disabled) {
+  background: var(--ss-muted);
+}
+.secondary {
+  background: var(--ss-panel);
+  box-shadow: var(--ss-field-shadow);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--ss-hover);
+  box-shadow: var(--ss-hover-shadow);
+}
+.ghost {
+  background: transparent;
+  color: var(--ss-muted);
+}
+.ghost:hover:not(:disabled) {
+  background: var(--ss-hover);
+  color: var(--ss-text);
+}
+.destructive {
+  background: var(--ss-red-bg);
+  color: var(--ss-red);
+  box-shadow: var(--ss-field-shadow);
+}
+.destructive:hover:not(:disabled) {
+  box-shadow: var(--ss-hover-shadow);
+}
+.button:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
+}
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.icon {
+  aspect-ratio: 1;
+  padding: 0;
+  flex: none;
+}
+
+.button {
+  min-width: 0;
+  max-width: 100%;
+}
+.label {
+  composes: compact from "../../styles/typography.module.css";
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.button > svg {
+  flex-shrink: 0;
+}
+.icon.sm {
+  width: 30px;
+  height: 30px;
+}
+.icon.md {
+  width: 36px;
+  height: 36px;
+}
+.icon.lg {
+  width: 44px;
+  height: 44px;
+}
+.icon > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.icon.lg > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.slot {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+}
+.slot > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}

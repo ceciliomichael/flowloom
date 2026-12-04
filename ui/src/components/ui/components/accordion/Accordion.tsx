@@ -1,0 +1,92 @@
+"use client";
+import { useId, type ReactNode } from "react";
+import { cx } from "../../utilities/classes";
+import type { RootProps, ValueState } from "../../utilities/types";
+import { useControllableState } from "../../utilities/useControllableState";
+import { Chevron } from "../../utilities/Chevron";
+import s from "./Accordion.module.css";
+
+export interface AccordionItem {
+  id: string;
+  title: string;
+  content: ReactNode;
+  disabled?: boolean;
+}
+function Item({
+  item,
+  open,
+  onToggle,
+}: {
+  item: AccordionItem;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const id = useId();
+  return (
+    <div className={s.item} data-open={open}>
+      <button
+        type="button"
+        className={s.trigger}
+        id={id + "-trigger"}
+        aria-expanded={open}
+        aria-controls={id + "-panel"}
+        disabled={item.disabled}
+        onClick={onToggle}
+      >
+        <span className={s.title} title={item.title}>
+          {item.title}
+        </span>
+        <Chevron className={s.chevron} />
+      </button>
+      <div
+        className={s.content}
+        id={id + "-panel"}
+        role="region"
+        aria-labelledby={id + "-trigger"}
+        inert={!open}
+        aria-hidden={!open}
+      >
+        <div className={s.clip}>
+          <div className={s.body}>{item.content}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+export interface AccordionProps
+  extends RootProps<"div", "onChange">,
+    ValueState<string[]> {
+  items: AccordionItem[];
+}
+export function Accordion({
+  items,
+  value: controlled,
+  defaultValue = [],
+  onValueChange,
+  className,
+  ...props
+}: AccordionProps) {
+  const [value, setValue] = useControllableState(
+    controlled,
+    defaultValue,
+    onValueChange,
+  );
+  return (
+    <div {...props} className={cx(s.root, className)}>
+      {items.map((item) => (
+        <Item
+          key={item.id}
+          item={item}
+          open={value.includes(item.id)}
+          onToggle={() =>
+            setValue(
+              value.includes(item.id)
+                ? value.filter((id) => id !== item.id)
+                : [...value, item.id],
+            )
+          }
+        />
+      ))}
+    </div>
+  );
+}

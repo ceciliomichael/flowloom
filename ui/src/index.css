@@ -1,0 +1,19 @@
+@import "./components/ui/styles/globals.css";
+:root {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --auto-bg: var(--ss-bg);
+  --auto-panel: var(--ss-panel);
+  --auto-fg: var(--ss-text);
+  --auto-muted: var(--ss-muted);
+  --auto-border: var(--ss-line);
+  --auto-accent: var(--ss-accent);
+  --auto-danger: var(--ss-red);
+}
+
+html, body, #root { min-height: 100%; margin: 0; }
+body { background: var(--auto-bg); color: var(--auto-fg); font-size: 13px; }
+* { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: var(--auto-accent); }

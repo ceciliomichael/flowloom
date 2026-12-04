@@ -1,0 +1,23 @@
+.toggle[aria-pressed="true"] {
+  background: var(--ss-selected);
+  color: var(--ss-text);
+  box-shadow: var(--ss-field-shadow);
+}
+.toggle[aria-pressed="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ss-selected), var(--ss-text) 9%);
+  box-shadow: var(--ss-field-hover-shadow);
+}
+.toggle[aria-pressed="false"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ss-panel-2), var(--ss-text) 10%);
+  color: var(--ss-text);
+}
+@media (forced-colors: active) {
+  .toggle[aria-pressed="true"] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+  .toggle:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

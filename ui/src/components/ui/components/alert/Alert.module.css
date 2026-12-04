@@ -1,0 +1,52 @@
+.alert {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 10px;
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) / var(--ss-line-body)
+    var(--ss-font);
+  box-shadow: var(--ss-field-shadow);
+}
+.neutral {
+  background: var(--ss-panel);
+  color: var(--ss-text);
+}
+.success {
+  background: var(--ss-green-bg);
+  color: var(--ss-green);
+}
+.warning {
+  background: var(--ss-amber-bg);
+  color: var(--ss-amber);
+}
+.danger {
+  background: var(--ss-red-bg);
+  color: var(--ss-red);
+}
+
+.alert {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.alert > strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.icon {
+  display: inline-flex;
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+.icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.title {
+  composes: compact from "../../styles/typography.module.css";
+  line-height: var(--ss-line-control);
+}

@@ -1,0 +1,8 @@
+.logs { display: flex; flex-direction: column; max-height: 360px; overflow: auto; border: 1px solid var(--ss-line); border-radius: 7px; }
+.entry { display: grid; grid-template-columns: 14px 52px minmax(0, 1fr); align-items: start; gap: 6px; padding: 7px; border-bottom: 1px solid var(--ss-line); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.entry svg { margin-top: 2px; }
+.entry time { color: var(--ss-muted); font-variant-numeric: tabular-nums; }
+.variable { border-bottom: 1px solid var(--ss-line); padding-bottom: 6px; min-width: 0; }
+.variableButton { background: transparent; border: 0; display: flex; align-items: center; width: 100%; color: var(--ss-text); padding: 5px 0; gap: 8px; text-align: left; }
+.variableButton strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 11px; }
+.variableButton span { max-width: 60%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ss-muted); font-size: 11px; }

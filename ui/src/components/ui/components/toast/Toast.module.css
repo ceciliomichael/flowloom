@@ -1,0 +1,59 @@
+.region {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: var(--ss-z-toast);
+  width: min(340px, calc(100% - 40px));
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) / var(--ss-line-body)
+    var(--ss-font);
+  pointer-events: none;
+}
+.region[data-ss-toast-layer][popover] {
+  position: fixed;
+  inset: auto 20px 20px auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  overflow: visible;
+}
+.toast {
+  animation: toast-in var(--ss-motion) ease both;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--ss-panel);
+  color: var(--ss-text);
+  border-radius: 12px;
+  box-shadow: var(--ss-floating-shadow);
+  padding: 16px;
+  pointer-events: auto;
+}
+.toast p {
+  margin: 5px 0 0;
+  color: var(--ss-muted);
+  line-height: 1.5;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toast > button {
+  flex: none;
+  align-self: center;
+}

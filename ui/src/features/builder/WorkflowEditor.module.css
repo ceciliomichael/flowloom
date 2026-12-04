@@ -1,0 +1,52 @@
+.editor { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+.toolbar { display: flex; gap: 6px; align-items: center; }
+.mode { display: flex; gap: 4px; padding: 4px; background: var(--ss-panel-2); border: 1px solid var(--ss-line); border-radius: 9px; }
+.mode button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.flow { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.nodeWrap { display: flex; align-items: stretch; min-width: 0; gap: 8px; }
+.nodeRail { width: 23px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; position: relative; padding-top: 14px; }
+.nodeRail::after { position: absolute; content: ''; width: 1px; background: var(--ss-line); top: 34px; bottom: -16px; z-index: 0; }
+.nodeRail > span { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--ss-line); background: var(--ss-panel); font-size: 10px; font-weight: 600; color: var(--ss-muted); z-index: 1; }
+.node { flex: 1; padding: 0; min-width: 0; border-radius: 10px; }
+.node[data-active="true"] { outline: 2px solid var(--ss-accent); outline-offset: -2px; }
+.nodeHeader { display: flex; align-items: center; }
+.nodeTitle { width: 100%; display: flex; gap: 9px; align-items: center; background: transparent; border: 0; color: var(--ss-text); padding: 10px; text-align: left; min-width: 0; }
+.nodeTitle:hover { background: var(--ss-hover); }
+.nodeIcon { background: var(--ss-panel-2); border: 1px solid var(--ss-line); border-radius: 7px; height: 30px; width: 30px; display: grid; place-items: center; flex-shrink: 0; }
+.nodeText { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.nodeText strong { font-size: 12px; font-weight: 600; }
+.nodeText > span { color: var(--ss-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.nodeBody { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-top: 1px solid var(--ss-line); }
+.fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.branchGroup { display: flex; flex-direction: column; gap: 12px; }
+.branch { display: flex; flex-direction: column; gap: 8px; padding: 9px 6px 9px 9px; border-left: 2px solid var(--ss-line); background: var(--ss-panel-2); border-radius: 6px; min-width: 0; }
+.branch .nodeRail { width: 17px; }
+.branch .nodeRail > span { width: 17px; height: 17px; font-size: 9px; }
+.branch .nodeIcon { display: none; }
+.branch .nodeTitle { padding: 8px; }
+.trueBranch, .falseBranch, .loopBranch { font-size: 10px; font-weight: 650; letter-spacing: .6px; }
+.trueBranch { color: var(--ss-green); }
+.falseBranch { color: var(--ss-red); }
+.loopBranch { color: var(--ss-accent); }
+.nodeControls { display: flex; gap: 3px; align-items: center; border-top: 1px solid var(--ss-line); padding-top: 7px; }
+.dragHandle { border: none; background: none; color: var(--ss-muted); cursor: grab; font-size: 16px; padding: 3px 6px; }
+.addRow { display: flex; gap: 6px; align-items: center; margin-left: 31px; min-width: 0; }
+.addRow > :first-child { flex: 1; min-width: 0; }
+.addRow select { width: 100%; min-width: 0; }
+.branch .addRow { margin-left: 0; }
+.scriptBox { display: flex; flex-direction: column; gap: 9px; }
+.scriptArea { width: 100%; min-height: 320px; resize: vertical; font: 12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; overflow: auto; tab-size: 2; }
+.scriptHeader { display: flex; justify-content: space-between; align-items: center; gap: 5px; flex-wrap: wrap; }
+.help { padding: 10px; border-radius: 9px; border: 1px solid var(--ss-line); background: var(--ss-panel); font-size: 11px; }
+.help summary { cursor: pointer; font-weight: 600; }
+.help p { line-height: 1.6; margin: 8px 0; color: var(--ss-muted); }
+.help pre { max-height: 320px; overflow: auto; }
+.workflowSelect { display: flex; gap: 6px; align-items: center; }
+.workflowSelect > :first-child { flex: 1; min-width: 0; }
+.workflowSelect select { width: 100%; }
+.runToolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.runToolbar > :first-child { flex: 1; }
+@media (min-width: 650px) {
+  .editor { max-width: 760px; margin: auto; }
+  .branchGroup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

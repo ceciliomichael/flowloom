@@ -1,0 +1,20 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  width: fit-content;
+}
+.root > div {
+  flex: 0 1 auto;
+  width: 72px;
+  min-width: 0;
+}
+.root > div > button {
+  gap: 4px;
+  padding-inline: 8px;
+}
+.colon {
+  color: var(--ss-muted);
+}

@@ -1,0 +1,13 @@
+.group {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.vertical {
+  flex-direction: column;
+  align-items: stretch;
+}
+.horizontal {
+  flex-direction: row;
+}

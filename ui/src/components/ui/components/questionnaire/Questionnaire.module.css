@@ -1,0 +1,34 @@
+.root {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  color: var(--ss-text);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) / var(--ss-line-body)
+    var(--ss-font);
+}
+.question {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.description {
+  margin: 0;
+  color: var(--ss-muted);
+  line-height: 1.5;
+}
+.options {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.options legend {
+  font-weight: 550;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}

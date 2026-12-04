@@ -1,0 +1,69 @@
+.calendar {
+  width: 220px;
+  max-width: 100%;
+  color: var(--ss-text);
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.title {
+  composes: compact from "../../styles/typography.module.css";
+  font-weight: var(--ss-weight-strong);
+  text-align: center;
+  min-width: 0;
+}
+.previous {
+  transform: rotate(90deg);
+}
+.next {
+  transform: rotate(-90deg);
+}
+.calendar:dir(rtl) .previous {
+  transform: rotate(-90deg);
+}
+.calendar:dir(rtl) .next {
+  transform: rotate(90deg);
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 2px;
+}
+.week > span {
+  color: var(--ss-muted);
+  font-size: var(--ss-font-size-small);
+  text-align: center;
+  overflow: hidden;
+}
+.cell {
+  min-width: 0;
+  border-radius: var(--ss-control-radius);
+}
+.cell[data-range="true"] {
+  background: var(--ss-selected);
+}
+.cell > .day {
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  display: flex;
+}
+.day[data-outside="true"]:not([aria-current="date"]) {
+  opacity: 0.65;
+}
+.day[data-outside="true"]:disabled {
+  opacity: 0.35;
+}
+.day[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}

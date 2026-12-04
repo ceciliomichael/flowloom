@@ -1,0 +1,50 @@
+.root {
+  min-width: 0;
+  max-width: 100%;
+  --ss-popover-width: 260px;
+}
+.root > div {
+  max-width: 100%;
+  width: 100%;
+}
+.root .trigger {
+  width: 100%;
+  justify-content: flex-start;
+  background: var(--ss-input);
+  box-shadow: var(--ss-field-shadow);
+}
+.root .trigger:hover:not(:disabled),
+.root .trigger[aria-expanded="true"] {
+  background: var(--ss-field-focus);
+  box-shadow: var(--ss-field-hover-shadow);
+}
+.label {
+  composes: compact from "../styles/typography.module.css";
+  min-width: 0;
+  flex: 1;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.icon {
+  width: 1em;
+  height: 1em;
+  color: var(--ss-muted);
+  flex: none;
+  display: inline-flex;
+}
+.icon > svg {
+  width: 100%;
+  height: 100%;
+}
+.chevron {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ss-muted);
+  transition: transform var(--ss-motion);
+}
+.trigger[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}

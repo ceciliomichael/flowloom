@@ -1,0 +1,10 @@
+/* Center the cap-height box while preserving line spacing and wrapping. */
+.compact {
+  min-width: 0;
+}
+@supports (text-box: trim-both cap alphabetic) and (padding: 1cap) {
+  .compact {
+    text-box: trim-both cap alphabetic;
+    padding-block: max(0px, calc((1lh - 1cap) / 2));
+  }
+}

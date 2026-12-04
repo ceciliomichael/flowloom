@@ -1,0 +1,24 @@
+.field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) / var(--ss-line-body)
+    var(--ss-font);
+  color: var(--ss-text);
+}
+.field > label {
+  font-weight: 550;
+}
+.field small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ss-muted);
+}
+.field .error {
+  color: var(--ss-red);
+}
+
+.field {
+  overflow-wrap: anywhere;
+}

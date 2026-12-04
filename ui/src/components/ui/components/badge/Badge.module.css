@@ -1,0 +1,39 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font:
+    var(--ss-weight-medium) var(--ss-font-size-small) / var(--ss-line-small)
+    var(--ss-font);
+  white-space: nowrap;
+}
+.neutral {
+  background: var(--ss-panel-2);
+  color: var(--ss-muted);
+}
+.success {
+  background: var(--ss-green-bg);
+  color: var(--ss-green);
+}
+.warning {
+  background: var(--ss-amber-bg);
+  color: var(--ss-amber);
+}
+.danger {
+  background: var(--ss-red-bg);
+  color: var(--ss-red);
+}
+
+.badge {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.label {
+  composes: compact from "../../styles/typography.module.css";
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,82 @@
+.root {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
+  color: var(--ss-text);
+}
+.item {
+  background: var(--ss-panel);
+  border-radius: 10px;
+  box-shadow: var(--ss-panel-shadow);
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 13px;
+  font: inherit;
+  font-weight: 550;
+  text-align: start;
+  border-radius: 10px;
+}
+.trigger:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
+}
+.chevron {
+  transition: transform var(--ss-motion) ease;
+}
+.item[data-open="true"] .chevron {
+  transform: rotate(180deg);
+}
+.content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--ss-motion) ease,
+    opacity var(--ss-motion) ease;
+}
+.item[data-open="true"] .content {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.body {
+  padding: 0 13px 13px;
+  color: var(--ss-muted);
+  line-height: 1.6;
+}
+
+.item,
+.trigger {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.title {
+  composes: compact from "../../styles/typography.module.css";
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  display: block;
+  flex: none;
+}
+.body {
+  overflow-wrap: anywhere;
+}

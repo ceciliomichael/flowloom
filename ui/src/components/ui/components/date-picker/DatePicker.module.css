@@ -1,0 +1,5 @@
+.content {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}

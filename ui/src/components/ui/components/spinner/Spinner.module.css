@@ -1,0 +1,32 @@
+.spinner {
+  display: inline-block;
+  box-sizing: border-box;
+  flex: none;
+  border: 2px solid var(--ss-line);
+  border-top-color: var(--ss-text);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.sm {
+  width: 14px;
+  height: 14px;
+}
+.md {
+  width: 20px;
+  height: 20px;
+}
+.lg {
+  width: 32px;
+  height: 32px;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-color: var(--ss-muted) var(--ss-line) var(--ss-line) var(--ss-line);
+  }
+}

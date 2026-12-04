@@ -1,0 +1,20 @@
+.nav,
+.item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.item > span {
+  color: var(--ss-muted);
+  padding: 0 4px;
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-line-control) var(--ss-font);
+}
+.item > button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  flex: none;
+}

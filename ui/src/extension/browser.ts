@@ -1,0 +1,136 @@
+import type { DataValue, Interaction, Locator } from '../engine/types'
+import type { ContentRequest, ContentResponse } from './messages'
+
+export const isExtension = () => typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id && chrome.tabs)
+
+export function sitePattern(url: string): string {
+  const parsed = new URL(url)
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Open an HTTP or HTTPS website first')
+  return parsed.protocol + '//' + parsed.hostname + '/*'
+}
+
+export async function activeTab(): Promise<chrome.tabs.Tab | null> {
+  if (!isExtension()) return null
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
+  return tab ?? null
+}
+
+export async function grantSites(urls: string[]): Promise<void> {
+  if (!isExtension()) throw new Error('Load the built extension in Chrome first')
+  const origins = [...new Set(urls.map(sitePattern))]
+  const allowed = await chrome.permissions.request({ origins })
+  if (!allowed) throw new Error('Website access was not granted')
+}
+
+interface Frame {
+  frameId: number
+  url: string
+  top: boolean
+}
+
+async function inject(tabId: number): Promise<Frame[]> {
+  try {
+    await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js'] })
+  } catch {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] })
+  }
+  const frames = await chrome.scripting.executeScript({
+    target: { tabId, allFrames: true },
+    func: () => ({ url: location.origin + location.pathname, top: window === window.top }),
+  }).catch(() => chrome.scripting.executeScript({
+    target: { tabId }, func: () => ({ url: location.origin + location.pathname, top: true }),
+  }))
+  return frames.flatMap(frame => frame.result ? [{ frameId: frame.frameId, ...frame.result }] : [])
+}
+
+async function send(tabId: number, frameId: number, message: ContentRequest): Promise<ContentResponse> {
+  const response = await chrome.tabs.sendMessage(tabId, message, { frameId }) as ContentResponse | undefined
+  if (!response) throw new Error('Page did not respond to Auto UI')
+  return response
+}
+
+export async function startPicker(tabId: number, token: string): Promise<number[]> {
+  const frames = await inject(tabId)
+  const started = await Promise.allSettled(frames.map(async frame => {
+    const response = await send(tabId, frame.frameId, { kind: 'AUTO_UI_PICK_START', token })
+    if (!response.ok) throw new Error(response.error)
+    return frame.frameId
+  }))
+  const ids = started.flatMap(result => result.status === 'fulfilled' ? [result.value] : [])
+  if (!ids.length) throw new Error('Cannot start picker on this page')
+  return ids
+}
+
+export async function stopPicker(tabId: number, frames: number[]): Promise<void> {
+  await Promise.allSettled(frames.map(frameId => send(tabId, frameId, { kind: 'AUTO_UI_PICK_STOP' })))
+}
+
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted()
+  return new Promise((resolve, reject) => {
+    const aborted = () => {
+      clearTimeout(timer)
+      reject(signal.reason)
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', aborted)
+      resolve()
+    }, ms)
+    signal.addEventListener('abort', aborted, { once: true })
+  })
+}
+
+export async function navigate(tabId: number, address: string, signal: AbortSignal): Promise<void> {
+  const tab = await chrome.tabs.get(tabId)
+  if (!address.trim()) throw new Error('Navigation URL is empty')
+  const target = new URL(address, tab.url)
+  if (!await chrome.permissions.contains({ origins: [sitePattern(target.href)] })) {
+    throw new Error('Website permission required: ' + target.origin)
+  }
+  signal.throwIfAborted()
+  await chrome.tabs.update(tabId, { url: target.href })
+  const deadline = Date.now() + 30000
+  do {
+    await sleep(200, signal)
+    const current = await chrome.tabs.get(tabId)
+    if (current.status === 'complete' && !current.pendingUrl && current.url) {
+      if (!await chrome.permissions.contains({ origins: [sitePattern(current.url)] })) {
+        throw new Error('Redirected to a website without permission')
+      }
+      return
+    }
+  } while (Date.now() < deadline)
+  throw new Error('Navigation timed out')
+}
+
+export async function interact(tabId: number, step: Interaction, locator: Locator, value: DataValue, signal: AbortSignal): Promise<DataValue> {
+  const timeout = step.action === 'wait' ? step.timeout : step.action === 'read' && step.mode === 'exists' ? 0 : 10000
+  const deadline = Date.now() + timeout
+  let lastError = 'Element is not available'
+  do {
+    signal.throwIfAborted()
+    const tab = await chrome.tabs.get(tabId)
+    if (tab.status === 'loading') {
+      lastError = 'Page is still loading'
+    } else {
+      let frames: Frame[] = []
+      try { frames = await inject(tabId) }
+      catch (error) { lastError = error instanceof Error ? error.message : String(error) }
+      const matches = frames.filter(frame => locator.topFrame ? frame.top : !frame.top && frame.url === locator.frameUrl)
+      if (matches.length > 1) throw new Error('Multiple matching frames; capture a uniquely identifiable frame')
+      if (matches.length === 1) {
+        signal.throwIfAborted()
+        // Never retry a message that may have already performed a write.
+        const response = await send(tabId, matches[0].frameId, { kind: 'AUTO_UI_INTERACT', step, locator, value })
+        if (response.ok) return response.value
+        if (!response.missing) throw new Error(response.error)
+        lastError = response.error
+      } else if (frames.length) {
+        lastError = 'Captured frame is not present or accessible'
+      }
+    }
+    if (Date.now() >= deadline) break
+    await sleep(250, signal)
+  } while (Date.now() <= deadline)
+  throw new Error(lastError)
+}
