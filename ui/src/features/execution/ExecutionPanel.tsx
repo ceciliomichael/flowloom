@@ -3,6 +3,7 @@ import { FiActivity, FiCheckCircle, FiClock, FiPause, FiPlay, FiSkipForward, FiS
 import { Button } from '../../components/ui/components/button/Button'
 import { Card } from '../../components/ui/components/card/Card'
 import { Badge } from '../../components/ui/components/badge/Badge'
+import { CodeBlock } from '../../components/ui/components/markdown/code/CodeBlock'
 import { EmptyState } from '../../components/ui/components/empty-state/EmptyState'
 import { display } from '../../engine/expressions'
 import type { DataValue } from '../../engine/types'
@@ -71,7 +72,7 @@ export function ExecutionPanel({ execution }: { execution: ReturnType<typeof use
           <button className={s.variableButton} type="button" onClick={() => setExpanded(expanded === name ? '' : name)}>
             <strong>{name}</strong><span>{summary(value)}</span>
           </button>
-          {expanded === name && <pre className={common.code}>{JSON.stringify(value, null, 2).slice(0, 20000)}</pre>}
+          {expanded === name && <CodeBlock className={common.codePreview} code={JSON.stringify(value, null, 2).slice(0, 20000)} language="json" />}
         </div>)}
       </Card>
     </>}

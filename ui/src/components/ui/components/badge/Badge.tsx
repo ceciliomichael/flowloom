@@ -28,12 +28,7 @@ export function Badge({
           {leadingIcon}
         </span>
       )}
-      <span
-        className={s.label}
-        title={typeof children === "string" ? children : undefined}
-      >
-        {children}
-      </span>
+      <span className={s.label}>{children}</span>
       {trailingIcon && (
         <span className={s.icon} aria-hidden="true">
           {trailingIcon}

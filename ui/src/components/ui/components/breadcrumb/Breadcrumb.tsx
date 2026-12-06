@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cx } from "../../utilities/classes";
 import type { RootProps } from "../../utilities/types";
 import { Chevron } from "../../utilities/Chevron";
+import { Tooltip } from "../tooltip/Tooltip";
 import s from "./Breadcrumb.module.css";
 export interface BreadcrumbItem {
   label: string;
@@ -44,15 +45,12 @@ export function Breadcrumb({
                 </span>
               ))}
             {item === null ? (
-              <span
-                title={items
+              <Tooltip content={items
                   .slice(1, items.length - (limit - 2))
                   .map((item) => item.label)
-                  .join(" / ")}
-                aria-label="Intermediate pages omitted"
-              >
-                …
-              </span>
+                  .join(" / ")}>
+                <span aria-label="Intermediate pages omitted">…</span>
+              </Tooltip>
             ) : i === visible.length - 1 ? (
               <span className={s.text} aria-current="page">
                 {item.label}

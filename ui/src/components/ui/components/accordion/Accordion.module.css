@@ -73,6 +73,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.titleWrap {
+  composes: labelWrap from "../tooltip/Tooltip.module.css";
+  flex: 1;
+}
+.titleWrap .title { display: block; }
 .chevron {
   display: block;
   flex: none;

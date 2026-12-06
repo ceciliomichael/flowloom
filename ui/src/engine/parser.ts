@@ -1,8 +1,8 @@
 import { parseDocument, stringify } from 'yaml'
-import { actions, type Action, type Step, type Value, type Workflow } from './types'
+import { actions, type Action, type Comparison, type Condition, type Step, type Value, type Workflow } from './types'
 
 const fields: Record<Action, string[]> = {
-  navigate: ['url'], click: ['target'], fill: ['target', 'value'],
+  navigate: ['url'], get_url: ['into'], click: ['target'], fill: ['target', 'value'],
   select: ['target', 'value'], check: ['target', 'value'], press: ['target', 'value'],
   read: ['target', 'mode', 'into', 'attribute'], wait: ['target', 'timeout'],
   set: ['into', 'value'], script: ['code', 'into'], if: ['condition', 'then', 'else'],
@@ -16,6 +16,13 @@ const fields: Record<Action, string[]> = {
   find_row: ['workbook', 'column', 'value', 'start', 'into'],
   write_cell: ['workbook', 'column', 'row', 'value'], append_row: ['workbook', 'value', 'into'],
   export_workbook: ['workbook', 'filename', 'format'],
+  refresh: [], go_back: [], go_forward: [], press_focused: ['value'],
+  delay: ['milliseconds'], wait_url: ['condition', 'timeout'],
+  repeat: ['times', 'item', 'body'], while: ['condition', 'limit', 'body'],
+  break: [], continue: [], stop: [], append_variable: ['into', 'value'], compare: ['condition', 'into'],
+  label: ['name'], goto: ['label'], comment: ['text'],
+  double_click: ['target'], hover: ['target'], scroll_to: ['target'], clear_field: ['target'],
+  type_text: ['value'], scroll_page: ['pixels'],
 }
 
 function object(value: unknown, location: string): Record<string, unknown> {
@@ -43,10 +50,34 @@ export function variableName(value: string): string {
   return value
 }
 
-export function validateSteps(input: unknown, depth = 0, budget = { count: 0 }): Step[] {
+export function validateCondition(input: unknown): Condition {
+  if (typeof input === 'string') return input
+  const entry = object(input, 'Condition')
+  const source = text(entry.source, 'Condition source')
+  const operator = text(entry.operator, 'Condition operator')
+  const allowed = source === 'element' ? ['source', 'operator', 'target']
+    : source === 'value' ? ['source', 'operator', 'left', 'right'] : ['source', 'operator', 'right']
+  for (const key of Object.keys(entry)) if (!allowed.includes(key)) throw new Error('Unknown condition field: ' + key)
+  if (source === 'element') {
+    if (operator !== 'exists' && operator !== 'missing') throw new Error('Invalid element condition operator')
+    return { source, operator, target: text(entry.target, 'Condition target') }
+  }
+  if (source !== 'value' && source !== 'url' && source !== 'domain') throw new Error('Invalid condition source')
+  if (!['equals', 'not_equals', 'contains', 'not_contains', 'starts_with', 'ends_with', 'greater', 'less', 'empty', 'not_empty'].includes(operator)) throw new Error('Invalid condition operator')
+  return { source, operator: operator as Comparison,
+    ...(source === 'value' ? { left: scalar(entry.left, 'Condition left') } : {}),
+    ...(['empty', 'not_empty'].includes(operator) ? {} : { right: scalar(entry.right, 'Condition right') }) }
+}
+
+function boundedInteger(input: unknown, name: string, max: number, min = 0): number {
+  if (typeof input !== 'number' || !Number.isInteger(input) || input < min || input > max) throw new Error(name + ' must be an integer from ' + min + ' to ' + max)
+  return input
+}
+
+export function validateSteps(input: unknown, depth = 0, budget = { count: 0 }, loopDepth = 0): Step[] {
   if (!Array.isArray(input)) throw new Error('Steps must be an array')
   if (depth > 20) throw new Error('Workflow nesting exceeds 20 levels')
-  return input.map((entry, index) => {
+  const steps: Step[] = input.map((entry, index) => {
     if (++budget.count > 1000) throw new Error('Workflow exceeds 1,000 steps')
     const step = object(entry, 'Step ' + (index + 1))
     const action = text(step.action, 'Step action') as Action
@@ -58,10 +89,34 @@ export function validateSteps(input: unknown, depth = 0, budget = { count: 0 }):
     const val = (key: string) => scalar(step[key], action + '.' + key)
     const variable = (key: string) => variableName(str(key))
     const target = () => str('target')
-    const nested = (key: string) => validateSteps(step[key] ?? [], depth + 1, budget)
+    const nested = (key: string) => validateSteps(step[key] ?? [], depth + 1, budget, loopDepth + (key === 'body' ? 1 : 0))
     switch (action) {
       case 'navigate': return { action, url: val('url') }
-      case 'click': return { action, target: target() }
+      case 'get_url': return { action, into: variable('into') }
+      case 'refresh': case 'go_back': case 'go_forward': case 'stop': return { action }
+      case 'label': {
+        const name = str('name').trim()
+        if (!name || name.length > 120) throw new Error('Label name must contain 1 to 120 characters')
+        return { action, name }
+      }
+      case 'goto': return { action, label: str('label').trim() }
+      case 'comment': return { action, text: str('text') }
+      case 'break': case 'continue':
+        if (!loopDepth) throw new Error(action + ' must be inside a loop')
+        return { action }
+      case 'press_focused': case 'type_text': return { action, value: val('value') }
+      case 'scroll_page': return { action, pixels: boundedInteger(step.pixels, 'Scroll pixels', 100000, -100000) }
+      case 'delay': return { action, milliseconds: boundedInteger(step.milliseconds, 'Delay', 120000) }
+      case 'wait_url': {
+        const condition = validateCondition(step.condition)
+        if (typeof condition === 'string' || !['url', 'domain'].includes(condition.source)) throw new Error('Wait for URL requires a URL or domain condition')
+        return { action, condition, timeout: boundedInteger(step.timeout, 'Timeout', 120000) }
+      }
+      case 'repeat': return { action, times: boundedInteger(step.times, 'Repeat count', 10000), item: variable('item'), body: nested('body') }
+      case 'while': return { action, condition: validateCondition(step.condition), limit: boundedInteger(step.limit, 'Loop limit', 10000, 1), body: nested('body') }
+      case 'append_variable': return { action, into: variable('into'), value: val('value') }
+      case 'compare': return { action, condition: validateCondition(step.condition), into: variable('into') }
+      case 'click': case 'double_click': case 'hover': case 'scroll_to': case 'clear_field': return { action, target: target() }
       case 'fill': case 'select': case 'check': case 'press':
         return { action, target: target(), value: val('value') }
       case 'read': {
@@ -81,7 +136,7 @@ export function validateSteps(input: unknown, depth = 0, budget = { count: 0 }):
       }
       case 'set': return { action, into: variable('into'), value: val('value') }
       case 'script': return { action, code: str('code'), ...(step.into ? { into: variable('into') } : {}) }
-      case 'if': return { action, condition: str('condition'), then: nested('then'), else: nested('else') }
+      case 'if': return { action, condition: validateCondition(step.condition), then: nested('then'), else: nested('else') }
       case 'foreach': return { action, item: variable('item'), source: str('source'), body: nested('body') }
       case 'import': return { action, dataset: str('dataset'), into: variable('into') }
       case 'open_workbook': return { action, dataset: str('dataset'), workbook: variable('workbook') }
@@ -104,10 +159,22 @@ export function validateSteps(input: unknown, depth = 0, budget = { count: 0 }):
         return { action, value: val('value'), filename: str('filename'), format }
       }
       case 'log': return { action, value: val('value') }
-      case 'assert': return { action, condition: str('condition') }
+      case 'assert': return { action, condition: validateCondition(step.condition) }
       case 'confirm': return { action, message: val('message') }
     }
   })
+  const labels = new Set<string>()
+  for (const step of steps) {
+    if (step.action !== 'label') continue
+    if (labels.has(step.name)) throw new Error('Duplicate label in the same action list: ' + step.name)
+    labels.add(step.name)
+  }
+  for (const step of steps) {
+    if (step.action === 'goto' && !labels.has(step.label)) {
+      throw new Error('Go to label must reference a label in the same action list: ' + (step.label || '(not selected)'))
+    }
+  }
+  return steps
 }
 
 export function parseWorkflow(source: string, id: string): Workflow {

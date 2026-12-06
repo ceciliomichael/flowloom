@@ -92,6 +92,9 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.text:empty {
+  display: none;
+}
 .label[data-variant="card"] {
   padding: 12px;
   border: 1px solid var(--ss-line);

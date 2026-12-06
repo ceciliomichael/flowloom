@@ -2,6 +2,14 @@ export type DataValue = null | boolean | number | string | DataValue[] | { [key:
 export type Variables = Record<string, DataValue>
 export type Value = string | number | boolean | null
 
+export type Comparison = 'equals' | 'not_equals' | 'contains' | 'not_contains' | 'starts_with' | 'ends_with' | 'greater' | 'less' | 'empty' | 'not_empty'
+export type Condition = string | {
+  source: 'value' | 'url' | 'domain'
+  left?: Value
+  operator: Comparison
+  right?: Value
+} | { source: 'element'; target: string; operator: 'exists' | 'missing' }
+
 export interface LocatorCandidate {
   kind: 'css' | 'text'
   value: string
@@ -21,16 +29,30 @@ export interface Locator {
 
 export type ReadMode = 'text' | 'value' | 'attribute' | 'checked' | 'exists' | 'table'
 export type Interaction =
-  | { action: 'click'; target: string }
+  | { action: 'click' | 'double_click' | 'hover' | 'scroll_to' | 'clear_field'; target: string }
   | { action: 'fill' | 'select' | 'check' | 'press'; target: string; value: Value }
   | { action: 'read'; target: string; mode: ReadMode; into: string; attribute?: string }
   | { action: 'wait'; target: string; timeout: number }
 
 export type Step = Interaction
   | { action: 'navigate'; url: Value }
+  | { action: 'get_url'; into: string }
+  | { action: 'refresh' | 'go_back' | 'go_forward' }
+  | { action: 'press_focused' | 'type_text'; value: Value }
+  | { action: 'scroll_page'; pixels: number }
+  | { action: 'delay'; milliseconds: number }
+  | { action: 'wait_url'; condition: Condition; timeout: number }
+  | { action: 'repeat'; times: number; item: string; body: Step[] }
+  | { action: 'while'; condition: Condition; limit: number; body: Step[] }
+  | { action: 'break' | 'continue' | 'stop' }
+  | { action: 'label'; name: string }
+  | { action: 'goto'; label: string }
+  | { action: 'comment'; text: string }
+  | { action: 'append_variable'; into: string; value: Value }
+  | { action: 'compare'; condition: Condition; into: string }
   | { action: 'set'; into: string; value: Value }
   | { action: 'script'; code: string; into?: string }
-  | { action: 'if'; condition: string; then: Step[]; else: Step[] }
+  | { action: 'if'; condition: Condition; then: Step[]; else: Step[] }
   | { action: 'foreach'; item: string; source: string; body: Step[] }
   | { action: 'import'; dataset: string; into: string }
   | { action: 'export'; value: Value; filename: string; format: 'xlsx' | 'csv' }
@@ -45,7 +67,7 @@ export type Step = Interaction
   | { action: 'append_row'; workbook: string; value: Value; into?: string }
   | { action: 'export_workbook'; workbook: string; filename: string; format: 'xlsx' | 'csv' }
   | { action: 'log'; value: Value }
-  | { action: 'assert'; condition: string }
+  | { action: 'assert'; condition: Condition }
   | { action: 'confirm'; message: Value }
 
 export type Action = Step['action']
@@ -73,13 +95,26 @@ export interface RunLog {
 
 export const actions: { value: Action; label: string; group: string }[] = [
   { value: 'navigate', label: 'Navigate', group: 'Browser' },
-  { value: 'click', label: 'Click', group: 'Interaction' },
-  { value: 'fill', label: 'Fill field', group: 'Interaction' },
-  { value: 'select', label: 'Select option', group: 'Interaction' },
-  { value: 'check', label: 'Set checkbox', group: 'Interaction' },
-  { value: 'press', label: 'Press key', group: 'Interaction' },
+  { value: 'get_url', label: 'Get current URL', group: 'Browser' },
+  { value: 'refresh', label: 'Refresh page', group: 'Browser' },
+  { value: 'go_back', label: 'Go back', group: 'Browser' },
+  { value: 'go_forward', label: 'Go forward', group: 'Browser' },
+  { value: 'click', label: 'Click', group: 'Mouse' },
+  { value: 'double_click', label: 'Double click', group: 'Mouse' },
+  { value: 'hover', label: 'Hover element', group: 'Mouse' },
+  { value: 'scroll_to', label: 'Scroll to element', group: 'Mouse' },
+  { value: 'scroll_page', label: 'Scroll page', group: 'Mouse' },
+  { value: 'fill', label: 'Fill field', group: 'Form controls' },
+  { value: 'clear_field', label: 'Clear field', group: 'Form controls' },
+  { value: 'select', label: 'Select option', group: 'Form controls' },
+  { value: 'check', label: 'Set checkbox', group: 'Form controls' },
+  { value: 'press', label: 'Press key', group: 'Keyboard' },
+  { value: 'press_focused', label: 'Press key (current focus)', group: 'Keyboard' },
+  { value: 'type_text', label: 'Type text (current focus)', group: 'Keyboard' },
   { value: 'read', label: 'Read element', group: 'Extraction' },
-  { value: 'wait', label: 'Wait for element', group: 'Browser' },
+  { value: 'wait', label: 'Wait for element', group: 'Timing' },
+  { value: 'delay', label: 'Delay', group: 'Timing' },
+  { value: 'wait_url', label: 'Wait for URL', group: 'Timing' },
   { value: 'import', label: 'Load dataset', group: 'Data' },
   { value: 'export', label: 'Export data', group: 'Data' },
   { value: 'open_workbook', label: 'Open workbook', group: 'Spreadsheet' },
@@ -87,31 +122,55 @@ export const actions: { value: Action; label: string; group: string }[] = [
   { value: 'read_cell', label: 'Read cell', group: 'Spreadsheet' },
   { value: 'read_range', label: 'Read range', group: 'Spreadsheet' },
   { value: 'read_column', label: 'Read column', group: 'Spreadsheet' },
-  { value: 'foreach_row', label: 'For each row', group: 'Spreadsheet' },
+  { value: 'foreach_row', label: 'For each row', group: 'Loops' },
   { value: 'find_row', label: 'Find row', group: 'Spreadsheet' },
   { value: 'write_cell', label: 'Write cell', group: 'Spreadsheet' },
   { value: 'append_row', label: 'Append row', group: 'Spreadsheet' },
   { value: 'export_workbook', label: 'Export workbook', group: 'Spreadsheet' },
-  { value: 'set', label: 'Set variable', group: 'Logic' },
-  { value: 'if', label: 'If / else', group: 'Logic' },
-  { value: 'foreach', label: 'For each', group: 'Logic' },
-  { value: 'script', label: 'Custom script', group: 'Logic' },
+  { value: 'set', label: 'Set variable', group: 'Variables' },
+  { value: 'append_variable', label: 'Append to list', group: 'Variables' },
+  { value: 'compare', label: 'Compare values', group: 'Variables' },
+  { value: 'if', label: 'If', group: 'Conditions' },
+  { value: 'foreach', label: 'For each', group: 'Loops' },
+  { value: 'repeat', label: 'Repeat N times', group: 'Loops' },
+  { value: 'while', label: 'While condition', group: 'Loops' },
+  { value: 'break', label: 'Break loop', group: 'Control' },
+  { value: 'continue', label: 'Next iteration', group: 'Control' },
+  { value: 'stop', label: 'End workflow', group: 'Control' },
+  { value: 'label', label: 'Label', group: 'Control' },
+  { value: 'goto', label: 'Go to label', group: 'Control' },
+  { value: 'comment', label: 'Comment', group: 'Control' },
+  { value: 'script', label: 'Custom script', group: 'Advanced' },
   { value: 'log', label: 'Log value', group: 'Control' },
-  { value: 'assert', label: 'Assert condition', group: 'Control' },
+  { value: 'assert', label: 'Assert condition', group: 'Conditions' },
   { value: 'confirm', label: 'Confirm action', group: 'Control' },
 ]
 
 export function newStep(action: Action, target = ''): Step {
   switch (action) {
     case 'navigate': return { action, url: '' }
-    case 'click': return { action, target }
+    case 'get_url': return { action, into: 'currentUrl' }
+    case 'refresh': case 'go_back': case 'go_forward': case 'break': case 'continue': case 'stop': return { action }
+    case 'label': return { action, name: 'New label' }
+    case 'goto': return { action, label: '' }
+    case 'comment': return { action, text: '' }
+    case 'press_focused': return { action, value: 'Enter' }
+    case 'type_text': return { action, value: '' }
+    case 'scroll_page': return { action, pixels: 500 }
+    case 'delay': return { action, milliseconds: 1000 }
+    case 'wait_url': return { action, condition: { source: 'url', operator: 'equals', right: '' }, timeout: 15000 }
+    case 'repeat': return { action, times: 3, item: 'iteration', body: [] }
+    case 'while': return { action, condition: { source: 'value', left: false, operator: 'equals', right: true }, limit: 100, body: [] }
+    case 'append_variable': return { action, into: 'results', value: '' }
+    case 'compare': return { action, condition: { source: 'value', left: '', operator: 'equals', right: '' }, into: 'matched' }
+    case 'click': case 'double_click': case 'hover': case 'scroll_to': case 'clear_field': return { action, target }
     case 'fill': case 'select': case 'press': return { action, target, value: '' }
     case 'check': return { action, target, value: true }
     case 'read': return { action, target, mode: 'text', into: 'result' }
     case 'wait': return { action, target, timeout: 10000 }
     case 'set': return { action, into: 'result', value: '' }
     case 'script': return { action, code: 'return lower(trim(value))', into: 'result' }
-    case 'if': return { action, condition: 'true', then: [], else: [] }
+    case 'if': return { action, condition: { source: 'domain', operator: 'equals', right: '' }, then: [], else: [] }
     case 'foreach': return { action, item: 'item', source: 'rows', body: [] }
     case 'import': return { action, dataset: '', into: 'rows' }
     case 'export': return { action, value: '=rows', filename: 'results.xlsx', format: 'xlsx' }
@@ -126,7 +185,7 @@ export function newStep(action: Action, target = ''): Step {
     case 'append_row': return { action, workbook: 'book', value: '=[]' }
     case 'export_workbook': return { action, workbook: 'book', filename: 'Results.xlsx', format: 'xlsx' }
     case 'log': return { action, value: '' }
-    case 'assert': return { action, condition: 'true' }
+    case 'assert': return { action, condition: { source: 'value', left: true, operator: 'equals', right: true } }
     case 'confirm': return { action, message: 'Continue with the next actions?' }
   }
 }

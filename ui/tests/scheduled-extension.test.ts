@@ -84,6 +84,9 @@ test('scheduled workbook runs in its own tab and exports while panel is closed',
     })
     assert.equal(newId, originalId)
     const workflow: Workflow = { id: 'scheduled-workbook', name: 'Scheduled workbook search', steps: [
+      { action: 'get_url', into: 'currentUrl' },
+      { action: 'assert', condition: 'currentUrl == "' + url + '/"' },
+      { action: 'if', condition: { source: 'domain', operator: 'equals', right: '127.0.0.1' }, then: [], else: [{ action: 'assert', condition: 'false' }] },
       { action: 'open_workbook', dataset: 'Users.xlsx', workbook: 'book' },
       { action: 'select_sheet', workbook: 'book', sheet: 'Users' },
       { action: 'foreach_row', workbook: 'book', start: 2, end: null, item: 'rowNumber', body: [
@@ -112,13 +115,39 @@ test('scheduled workbook runs in its own tab and exports while panel is closed',
     assert.equal(await panel.getByRole('textbox', { name: 'Row number or loop variable' }).inputValue(), 'rowNumber')
     await panel.getByRole('button', { name: 'Save', exact: true }).click()
     await panel.getByText(/top-level actions · Saved/).waitFor()
+    // An unsaved change must never be committed implicitly by a schedule.
+    await panel.getByRole('button', { name: 'Script', exact: true }).click()
+    const script = panel.getByRole('textbox', { name: 'Workflow script' })
+    await script.fill('name: Unsaved replacement\nsteps:\n  - action: assert\n    condition: "false"')
+    await panel.getByText(/top-level actions · Unsaved/).waitFor()
     await panel.getByRole('button', { name: 'Schedules', exact: true }).click()
+    await panel.getByText('Unsaved workflow changes are excluded. Press Ctrl + S to update the saved workflows.', { exact: true }).waitFor()
     await panel.getByRole('button', { name: 'New schedule' }).click()
     const dialog = panel.getByRole('dialog', { name: 'Schedule workflow' })
+    const picker = dialog.getByRole('button', { name: /^First scheduled time \(local\):/ })
+    await picker.click()
+    await dialog.getByRole('grid').waitFor()
+    await dialog.getByRole('button', { name: 'Next month', exact: true }).click()
+    const selectedDay = dialog.getByRole('grid').getByRole('button', { name: /, .* 15, \d{4}$/ }).first()
+    const expectedDate = await selectedDay.getAttribute('aria-label')
+    assert.ok(expectedDate)
+    await selectedDay.click()
+    await dialog.getByRole('button', { name: 'Time hours', exact: true }).click()
+    await panel.getByRole('option', { name: '10', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Time minutes', exact: true }).click()
+    await panel.getByRole('option', { name: '35', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Time period', exact: true }).click()
+    await panel.getByRole('option', { name: 'PM', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
+    assert.match(await picker.getAttribute('aria-label') ?? '', /10:35\s*PM/i)
     await dialog.getByRole('textbox', { name: 'Starting website (required for browser actions)' }).fill(url)
     await dialog.getByRole('button', { name: 'Save schedule' }).click()
     await dialog.waitFor({ state: 'hidden' })
     await panel.getByText('Enabled', { exact: true }).waitFor()
+    const saved = await panel.evaluate(async () => (await chrome.runtime.sendMessage({ kind: 'AUTO_UI_RUNTIME_SCHEDULES' })).value[0])
+    const expectedStart = new Date(expectedDate)
+    expectedStart.setHours(22, 35, 0, 0)
+    assert.equal(saved.startAt, expectedStart.getTime(), 'Softsurface picker must save the selected local date and time')
     const scheduledId = await panel.evaluate(async () => {
       const schedules = await chrome.runtime.sendMessage({ kind: 'AUTO_UI_RUNTIME_SCHEDULES' })
       const previous = schedules.value[0]

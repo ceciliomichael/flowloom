@@ -93,6 +93,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.menu .label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .chevron {
   display: block;
   flex: none;

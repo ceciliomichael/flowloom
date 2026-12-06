@@ -177,9 +177,7 @@ export function DropdownMenu({
         <Button {...buttonProps}>
           {triggerContent ?? (
             <>
-              <span className={s.label} title={label}>
-                {label}
-              </span>
+              <span className={s.label}>{label}</span>
               <Chevron className={s.chevron} />
             </>
           )}
@@ -239,9 +237,7 @@ export function DropdownMenu({
                           {item.icon}
                         </span>
                       )}
-                      <span className={s.label} title={item.label}>
-                        {item.label}
-                      </span>
+                      <span className={s.label}>{item.label}</span>
                     </button>
                   </div>
                 ))}

@@ -34,9 +34,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-block-size: var(--ss-line-control);
 }
 .icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
   width: 1em;
   height: 1em;
@@ -48,6 +51,7 @@
 }
 .title {
   composes: compact from "../../styles/typography.module.css";
+  min-width: 0;
   line-height: var(--ss-line-control);
 }
 .alert[data-variant="outline"] {

@@ -181,9 +181,7 @@ export function Dropdown({
             {leadingIcon}
           </span>
         )}
-        <span className={s.label} title={selectedLabel}>
-          {selectedLabel}
-        </span>
+        <span className={s.label}>{selectedLabel}</span>
         <Chevron className={s.chevron} />
       </button>
       {name && (
@@ -230,9 +228,7 @@ export function Dropdown({
                     {o.icon}
                   </span>
                 )}
-                <span className={s.label} title={o.label}>
-                  {o.label}
-                </span>
+                <span className={s.label}>{o.label}</span>
                 {o.value === value && (
                   <span className={s.mark} aria-hidden="true">
                     ✓

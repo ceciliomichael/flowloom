@@ -1,5 +1,5 @@
 import { ElementPicker } from './picker'
-import { performInteraction } from './interactions'
+import { performFocusedKey, performInteraction, performTypeText } from './interactions'
 import type { ContentRequest, ContentResponse } from './messages'
 
 const scope = globalThis as typeof globalThis & { __autoUiContentInstalled?: boolean }
@@ -19,6 +19,12 @@ if (!scope.__autoUiContentInstalled) {
         break
       case 'AUTO_UI_INTERACT':
         respond(performInteraction(message.step, message.locator, message.value))
+        break
+      case 'AUTO_UI_PRESS_FOCUSED':
+        respond(performFocusedKey(message.key))
+        break
+      case 'AUTO_UI_TYPE_TEXT':
+        respond(performTypeText(message.text))
         break
     }
   })

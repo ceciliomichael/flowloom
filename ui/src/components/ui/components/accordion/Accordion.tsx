@@ -4,6 +4,7 @@ import { cx } from "../../utilities/classes";
 import type { RootProps, ValueState } from "../../utilities/types";
 import { useControllableState } from "../../utilities/useControllableState";
 import { Chevron } from "../../utilities/Chevron";
+import { Tooltip } from "../tooltip/Tooltip";
 import s from "./Accordion.module.css";
 
 export interface AccordionItem {
@@ -12,6 +13,7 @@ export interface AccordionItem {
   content: ReactNode;
   disabled?: boolean;
   icon?: ReactNode;
+  showTitleTooltip?: boolean;
 }
 function Item({
   item,
@@ -39,9 +41,13 @@ function Item({
             {item.icon}
           </span>
         )}
-        <span className={s.title} title={item.title}>
-          {item.title}
-        </span>
+        {item.showTitleTooltip ? (
+          <Tooltip content={item.title} focusTrigger={false} className={s.titleWrap}>
+            <span className={s.title}>{item.title}</span>
+          </Tooltip>
+        ) : (
+          <span className={s.title}>{item.title}</span>
+        )}
         <Chevron className={s.chevron} />
       </button>
       <div

@@ -4,7 +4,7 @@ import type { DataValue, Locator, RunLog, Variables, Workflow } from '../engine/
 import { datasetBlob } from '../features/datasets/files'
 import { loadDatasets } from '../storage/datasets'
 import { emptyRun, listRuns, saveRun, trimRuns, type RunRecord, type RunState } from '../storage/runs'
-import { interact, navigate, planSites, requireSites } from './browser'
+import { browserCommand, getCurrentUrl, interact, manualStartHint, manualStartSite, navigate, planSites, pressFocused, requireSites, scrollPage, typeText } from './browser'
 import { downloadBlob } from './downloads'
 
 export interface RunRequest {
@@ -161,8 +161,8 @@ async function execute(run: ActiveRun, request: RunRequest, plan: ReturnType<typ
       if (!datasets.some(dataset => dataset.id === name || dataset.name === name)) throw new Error('Dataset not loaded: ' + name)
     }
     signal.throwIfAborted()
-    if (plan.browser) {
-      if (request.scheduled) {
+    if (request.scheduled) {
+      if (plan.browser) {
         await requireSites([request.scheduled.startUrl, ...plan.sites])
         signal.throwIfAborted()
         const tab = await chrome.tabs.create({ active: false, url: 'about:blank' })
@@ -173,12 +173,15 @@ async function execute(run: ActiveRun, request: RunRequest, plan: ReturnType<typ
         await saveRun(record)
         await chrome.tabs.update(tabId, { autoDiscardable: false })
         await navigate(tabId, request.scheduled.startUrl, signal)
-      } else {
+      }
+    } else {
+      if (request.tabId === undefined) throw new Error(manualStartHint)
+      const tab = await chrome.tabs.get(request.tabId)
+      const startSite = manualStartSite(request.workflow.steps, tab)
+      if (!startSite) throw new Error(manualStartHint)
+      if (plan.browser) {
+        await requireSites([startSite, ...plan.sites])
         tabId = request.tabId
-        if (tabId === undefined) throw new Error('Open a website before running browser actions')
-        const tab = await chrome.tabs.get(tabId)
-        if (!tab.url) throw new Error('Target tab has no website URL')
-        await requireSites([tab.url, ...plan.sites])
         record.tabId = tabId
         await saveRun(record)
       }
@@ -189,6 +192,11 @@ async function execute(run: ActiveRun, request: RunRequest, plan: ReturnType<typ
     }
     const adapter: ExecutionAdapter = {
       navigate: (url, runSignal) => navigate(targetTab(), url, runSignal),
+      getCurrentUrl: (runSignal, timeout) => getCurrentUrl(targetTab(), runSignal, timeout),
+      browserCommand: (action, runSignal) => browserCommand(targetTab(), action, runSignal),
+      pressFocused: (key, runSignal) => pressFocused(targetTab(), key, runSignal),
+      typeText: (text, runSignal) => typeText(targetTab(), text, runSignal),
+      scrollPage: (pixels, runSignal) => scrollPage(targetTab(), pixels, runSignal),
       interact: (step, locator, value, runSignal) => interact(targetTab(), step, locator, value, runSignal),
       confirm: message => requestConfirmation(run, message),
       exportData: async (value, filename, format) => {
@@ -226,7 +234,7 @@ async function execute(run: ActiveRun, request: RunRequest, plan: ReturnType<typ
       await chrome.tabs.update(tabId, { autoDiscardable: true }).catch(() => {})
     }
     try { await saveRun(record); await trimRuns() }
-    catch (error) { console.error('Auto UI could not save final run state:', error) }
+    catch (error) { console.error('Flowloom could not save final run state:', error) }
     finally { if (active === run) active = undefined }
   }
 }

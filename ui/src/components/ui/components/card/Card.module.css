@@ -26,3 +26,12 @@
   background: var(--ss-input);
   box-shadow: var(--ss-field-shadow);
 }
+.card[data-background="default"] {
+  background-color: var(--ss-panel);
+}
+.card[data-background="secondary"] {
+  background-color: var(--ss-panel-2);
+}
+.card[data-background="transparent"] {
+  background-color: transparent;
+}

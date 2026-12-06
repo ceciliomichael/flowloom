@@ -8,7 +8,7 @@ Use physical workbook operations when you need exact Excel row/column locations,
 
 - Row numbers start at **1**, matching Excel. Row 1 may be data or headers. Use start 2 when row 1 contains headers.
 - Columns: `A`, `B`, `AA`, numeric 1, 2, 27 (numbers and numeric strings accepted), or a row-1 header. For unambiguous header lookup, use `header:UserPrincipalName` or `header:A`; otherwise valid column letters take precedence.
-- Cell reads preserve number, boolean, string, null. Dates are ISO text. Formula reads use cached results; Auto UI does not recalculate formulas.
+- Cell reads preserve number, boolean, string, null. Dates are ISO text. Formula reads use cached results; Flowloom does not recalculate formulas.
 - Blank intermediate physical rows are included in reads and For each row. Check null/empty before browser actions.
 - `end: null` means last worksheet row at the time the operation begins. End row is inclusive. A loop snapshots its row-number list; appending rows does not extend an already-running loop.
 - The first worksheet is selected by Open workbook. Select worksheet changes the active sheet for that alias. A workbook alias is not a variable or filename.

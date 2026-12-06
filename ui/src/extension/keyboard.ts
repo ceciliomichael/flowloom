@@ -209,6 +209,12 @@ function defaultAction(element: HTMLElement, key: ParsedKey) {
   }
 }
 
+export function typeText(element: HTMLElement, value: string) {
+  const field = textField(element)
+  if (!field || field.selectionStart === null || field.selectionEnd === null) throw new Error('Type text requires a focused text input or textarea; use Fill field for other controls')
+  replaceText(field, field.selectionStart, field.selectionEnd, value, 'insertText')
+}
+
 export function pressKey(element: HTMLElement, value: string) {
   const key = parseKey(value)
   element.focus()

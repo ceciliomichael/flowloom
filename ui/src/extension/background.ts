@@ -7,9 +7,9 @@ import type { RuntimeRequest } from './messages'
 
 function configurePanel() {
   void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })
-    .catch(error => console.error('Auto UI side panel:', error))
+    .catch(error => console.error('Flowloom side panel:', error))
 }
-function report(error: unknown) { console.error('Auto UI background:', error) }
+function report(error: unknown) { console.error('Flowloom background:', error) }
 
 const ready = recoverInterruptedRuns().then(clearStaleExports).then(reconcileSchedules)
 ready.catch(report)

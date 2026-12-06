@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Dataset, Locator, Workflow } from '../../engine/types'
 import { validateSteps } from '../../engine/parser'
-import { grantSites, isExtension, planSites } from '../../extension/browser'
+import { grantSites, isExtension, manualStartHint, manualStartSite, planSites } from '../../extension/browser'
 import { runtimeRequest } from '../../extension/messages'
 import { emptyRun, type RunState } from '../../storage/runs'
 import { usePreviewExecution } from './usePreviewExecution'
@@ -67,10 +67,11 @@ export function useExecution(confirm: (message: string, signal: AbortSignal) => 
     update({ ...emptyRun, status: 'running', runName: workflow.name })
     try {
       const steps = validateSteps(workflow.steps)
+      const startSite = manualStartSite(steps, tab)
+      if (!startSite) throw new Error(manualStartHint)
       const plan = planSites(steps, elements)
       if (plan.browser) {
-        if (tab?.id === undefined || !tab.url) throw new Error('Open a website before running browser actions')
-        await grantSites([tab.url, ...plan.sites])
+        await grantSites([startSite, ...plan.sites])
       }
       await runtimeRequest<string>({ kind: 'AUTO_UI_RUNTIME_START', workflow: { ...workflow, steps }, elements, tabId: tab?.id })
       update(await runtimeRequest<RunState>({ kind: 'AUTO_UI_RUNTIME_STATE' }))

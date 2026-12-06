@@ -13,8 +13,8 @@ import { ScheduleDialog } from './ScheduleDialog'
 import { useSchedules } from './useSchedules'
 import common from '../../components/AppShell.module.css'
 
-export function SchedulesPanel({ workflows, elements, activeId, startUrl, flush, onError }: {
-  workflows: Workflow[]; elements: Locator[]; activeId: string; startUrl: string; flush: () => Promise<void>; onError: (message: string) => void
+export function SchedulesPanel({ workflows, elements, activeId, startUrl, unsaved, onError }: {
+  workflows: Workflow[]; elements: Locator[]; activeId: string; startUrl: string; unsaved: boolean; onError: (message: string) => void
 }) {
   const { schedules, runs, save, remove } = useSchedules(onError)
   const [editing, setEditing] = useState<Schedule | 'new' | null>(null)
@@ -31,7 +31,6 @@ export function SchedulesPanel({ workflows, elements, activeId, startUrl, flush,
         // Request permission inside the button's user gesture, before storage I/O.
         await grantSites([schedule.startUrl, ...plan.sites])
       }
-      await flush()
     }
     await save(schedule)
   }
@@ -48,6 +47,7 @@ export function SchedulesPanel({ workflows, elements, activeId, startUrl, flush,
       <Button size="sm" variant="primary" leadingIcon={<FiPlus />} disabled={busy || !workflows.length} onClick={() => setEditing('new')}>New schedule</Button>
     </div>
     <p className={common.muted}>Schedules run saved workflows in the background, using the latest saved workbook snapshots. Review results in Run log.</p>
+    {unsaved && <p className={common.muted}>Unsaved workflow changes are excluded. Press Ctrl + S to update the saved workflows.</p>}
     {!schedules.length && <Card className={common.card}><EmptyState icon={<FiCalendar size={28} />} title="No schedules yet" description="Choose a workflow and configure when it runs." /></Card>}
     {schedules.map(schedule => <Card key={schedule.id} className={common.card}>
       <div className={common.row}><div className={common.grow}><strong>{workflows.find(item => item.id === schedule.workflowId)?.name ?? 'Missing workflow'}</strong>

@@ -1,15 +1,16 @@
 .shell { min-height: 100vh; display: flex; flex-direction: column; max-width: 1120px; margin: auto; }
-.header { display: flex; align-items: center; justify-content: space-between; padding: 16px 14px 12px; background: var(--ss-panel); }
-.brand { display: flex; gap: 10px; align-items: center; min-width: 0; }
-.brandMark { display: grid; place-items: center; background: var(--ss-text); color: var(--ss-bg); height: 36px; width: 36px; border-radius: 11px; font-size: 21px; flex-shrink: 0; }
-.brand h1 { font-size: 17px; line-height: 1.15; margin: 0 0 3px; font-weight: 650; letter-spacing: -.5px; }
-.brand div > span { font-size: 11px; color: var(--ss-muted); }
-.site { display: flex; gap: 8px; align-items: center; padding: 9px 14px; background: var(--ss-panel); border-bottom: 1px solid var(--ss-line); }
+.header { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--ss-panel); border-bottom: 1px solid var(--ss-line); }
+.site { display: flex; flex: 1; gap: 5px; align-items: center; min-width: 0; }
 .siteDot { height: 8px; width: 8px; background: var(--ss-muted); border-radius: 50%; flex-shrink: 0; opacity: .6; }
 .siteDot[data-live="true"] { background: var(--ss-green); opacity: 1; }
 .siteName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ss-muted); font-size: 11px; }
+.siteTooltip { flex: 1; min-width: 0; }
+.siteTooltip > :first-child { min-width: 0; max-width: 100%; }
+.cellTooltip { display: block; min-width: 0; max-width: 100%; }
+.cellTooltip > :first-child { display: block; min-width: 0; max-width: 100%; }
+.cellTooltip > :first-child > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .navigation { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--ss-panel); border-bottom: 1px solid var(--ss-line); padding: 5px 8px 0; gap: 2px; position: sticky; top: 0; z-index: 5; }
-.navButton { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 10px 2px; font-size: 10px; border: none; background: transparent; color: var(--ss-muted); border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; white-space: nowrap; }
+.navButton { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 7px 2px; font-size: 10px; border: none; background: transparent; color: var(--ss-muted); border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; white-space: nowrap; }
 .navButton:hover { background: var(--ss-hover); }
 .navButton[aria-current="page"] { color: var(--ss-text); border-color: var(--ss-text); font-weight: 650; background: var(--ss-panel-2); }
 .main { padding: 14px 12px 24px; flex: 1; min-width: 0; }
@@ -29,6 +30,7 @@
 .field input, .field select, .field textarea, .field button[aria-haspopup="listbox"] { width: 100%; min-width: 0; }
 .field > label { font-size: 11px; color: var(--ss-muted); }
 .code { font: 11px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ss-panel-2); padding: 8px; border-radius: 7px; margin: 0; }
+.codePreview pre { max-height: 280px; overflow: auto; }
 .danger { color: var(--ss-red); }
 .success { color: var(--ss-green); }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

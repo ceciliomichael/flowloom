@@ -1,7 +1,7 @@
 import type { DataValue, Interaction, Locator } from '../engine/types'
 import { display } from '../engine/expressions'
 import { pageIdentity, resolveLocator } from './locator'
-import { pressKey } from './keyboard'
+import { pressKey, typeText } from './keyboard'
 import type { ContentResponse } from './messages'
 
 function ensureEditable(element: Element) {
@@ -45,6 +45,32 @@ function readTable(element: Element): DataValue {
   return rows.slice(hasHeader ? 1 : 0, 10001).map(row => Object.fromEntries(columns.map((name, index) => [name, row.cells[index]?.innerText.trim() ?? ''])))
 }
 
+function focusedElement(): HTMLElement {
+  let element = document.activeElement
+  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement
+  if (!(element instanceof HTMLElement) || element instanceof HTMLIFrameElement) throw new Error('No supported focused element in the main page; capture the field inside its frame')
+  ensureEditable(element)
+  return element
+}
+
+export function performFocusedKey(key: string): ContentResponse {
+  try {
+    pressKey(focusedElement(), key)
+    return { ok: true, value: null }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+export function performTypeText(text: string): ContentResponse {
+  try {
+    typeText(focusedElement(), text)
+    return { ok: true, value: null }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
 export function performInteraction(step: Interaction, locator: Locator, value: DataValue): ContentResponse {
   try {
     if (locator.origin !== location.origin) throw new Error('Element belongs to another website')
@@ -75,18 +101,41 @@ export function performInteraction(step: Interaction, locator: Locator, value: D
     }
     if (!(element instanceof HTMLElement)) throw new Error('Element is not an HTML control')
     if (!element.getClientRects().length) throw new Error('Element is not visible')
+    if (step.action === 'scroll_to') {
+      element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+      return { ok: true, value: null }
+    }
+    if (step.action === 'hover') {
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+      const rect = element.getBoundingClientRect()
+      const coords = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }
+      element.dispatchEvent(new PointerEvent('pointerover', { ...coords, bubbles: true, composed: true, pointerType: 'mouse' }))
+      element.dispatchEvent(new PointerEvent('pointerenter', { ...coords, pointerType: 'mouse' }))
+      element.dispatchEvent(new MouseEvent('mouseover', { ...coords, bubbles: true, composed: true }))
+      element.dispatchEvent(new MouseEvent('mouseenter', coords))
+      return { ok: true, value: null }
+    }
     ensureEditable(element)
     element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     switch (step.action) {
       case 'click': element.click(); break
-      case 'fill':
+      case 'double_click':
+        element.click()
+        if (!element.isConnected) throw new Error('Element was removed after the first click')
+        element.click()
+        if (!element.isConnected) throw new Error('Element was removed after the second click')
+        element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, composed: true, detail: 2 }))
+        break
+      case 'fill': case 'clear_field': {
+        const content = step.action === 'clear_field' ? '' : display(value)
         element.focus()
-        if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) setNativeValue(element, display(value))
+        if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) setNativeValue(element, content)
         else if (element.isContentEditable) {
-          element.textContent = display(value)
+          element.textContent = content
           inputEvents(element)
         } else throw new Error('Selected element is not an editable field')
         break
+      }
       case 'select': {
         if (!(element instanceof HTMLSelectElement)) throw new Error('Select requires a native dropdown; use click steps for custom menus')
         const requested = display(value)

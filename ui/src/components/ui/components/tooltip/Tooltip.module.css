@@ -5,6 +5,15 @@
 .anchor {
   display: inline-flex;
 }
+.labelWrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.labelWrap > .anchor {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
 .anchor:focus-visible {
   outline: 2px solid var(--ss-focus);
   outline-offset: 2px;
@@ -14,7 +23,7 @@
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
-  transform: translate(-50%, 3px);
+  transform: translateX(-50%);
   z-index: var(--ss-z-tooltip);
   white-space: nowrap;
   max-width: 240px;
@@ -26,16 +35,14 @@
   font: var(--ss-weight-regular) 12px / var(--ss-line-body) var(--ss-font);
   visibility: hidden;
   opacity: 0;
-  transition:
-    opacity var(--ss-motion),
-    transform var(--ss-motion),
-    visibility var(--ss-motion);
+  /* Floating placement changes must be immediate. Interpolating the fallback
+     transform when the popover becomes fixed makes the tooltip slide sideways. */
+  transition: opacity var(--ss-motion);
   pointer-events: none;
 }
 .wrap[data-open="true"] .tip {
   visibility: visible;
   opacity: 1;
-  transform: translate(-50%, 0);
 }
 .tip[data-ss-floating][popover] {
   transform: none;

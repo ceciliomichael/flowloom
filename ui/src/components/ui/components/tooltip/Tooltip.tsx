@@ -17,12 +17,16 @@ export interface TooltipProps extends RootProps<"span", "content"> {
   children: ReactNode;
   side?: "top" | "bottom" | "left" | "right";
   align?: "start" | "center" | "end";
+  focusTrigger?: boolean;
+  onlyWhenTruncated?: boolean;
 }
 export function Tooltip({
   content,
   children,
   side = "top",
   align = "center",
+  focusTrigger = true,
+  onlyWhenTruncated = false,
   className,
   onPointerEnter,
   onPointerLeave,
@@ -38,6 +42,11 @@ export function Tooltip({
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const open = !dismissed && (hovered || focused);
+  function shouldShow() {
+    if (!onlyWhenTruncated) return true;
+    const label = anchor.current?.firstElementChild;
+    return !!label && label.scrollWidth > label.clientWidth;
+  }
   useFloatingLayer(anchor, tip, open, { side, align, gap: 8 });
   const child =
     isValidElement<{ tabIndex?: number; "aria-describedby"?: string }>(
@@ -45,7 +54,7 @@ export function Tooltip({
     ) && children.type !== Fragment
       ? children
       : null;
-  const trigger = child
+  const trigger = child && focusTrigger
     ? cloneElement(child, {
         tabIndex: child.props.tabIndex ?? 0,
         "aria-describedby": [child.props["aria-describedby"], id]
@@ -61,7 +70,7 @@ export function Tooltip({
       onPointerEnter={(e) => {
         onPointerEnter?.(e);
         if (!e.defaultPrevented && e.pointerType !== "touch") {
-          setHovered(true);
+          setHovered(shouldShow());
           setDismissed(false);
         }
       }}
@@ -72,7 +81,7 @@ export function Tooltip({
       onFocus={(e) => {
         onFocus?.(e);
         if (!e.currentTarget.contains(e.relatedTarget)) {
-          setFocused(true);
+          setFocused(shouldShow());
           setDismissed(false);
         }
       }}
@@ -92,8 +101,8 @@ export function Tooltip({
       <span
         ref={anchor}
         className={s.anchor}
-        tabIndex={child ? undefined : 0}
-        aria-describedby={child ? undefined : id}
+        tabIndex={focusTrigger && !child ? 0 : undefined}
+        aria-describedby={focusTrigger && !child ? id : undefined}
       >
         {trigger}
       </span>
@@ -101,11 +110,12 @@ export function Tooltip({
         ref={tip}
         id={id}
         role="tooltip"
+        aria-hidden={!focusTrigger || !open}
         className={s.tip}
         data-side={side}
         data-align={align}
       >
-        {content}
+        {open ? content : null}
       </span>
     </span>
   );

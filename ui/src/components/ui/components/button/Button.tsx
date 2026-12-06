@@ -44,12 +44,7 @@ export function Button({
       )}
       {Children.map(children, (child) =>
         typeof child === "string" || typeof child === "number" ? (
-          <span
-            className={s.label}
-            title={typeof child === "string" ? child : undefined}
-          >
-            {child}
-          </span>
+          <span className={s.label}>{child}</span>
         ) : (
           child
         ),

@@ -1,6 +1,6 @@
-# Auto UI documentation
+# Flowloom documentation
 
-Reference for Auto UI v0.2 workflow authors, maintainers and AI agents. Start here rather than assuming Auto UI accepts JavaScript, Playwright or Selenium scripts.
+Reference for Flowloom v0.3 workflow authors, maintainers and AI agents. Start here rather than assuming Flowloom accepts JavaScript, Playwright or Selenium scripts.
 
 ## Start here
 
@@ -10,8 +10,8 @@ Reference for Auto UI v0.2 workflow authors, maintainers and AI agents. Start he
 
 ## Action reference
 
-- [Browser actions](scripting/actions/browser.md): navigate, click, fill, select, check, press, read, wait.
-- [Logic and control](scripting/actions/logic.md): set, script, if, foreach, log, assert, confirm.
+- [Browser actions](scripting/actions/browser.md): navigation/history, mouse, forms, focused keyboard, extraction, waits and delays.
+- [Logic and control](scripting/actions/logic.md): no-code conditions, variables, loops, flow control and custom scripts.
 - [Dataset actions](scripting/actions/data.md): import and export records.
 - [Spreadsheet actions](scripting/actions/spreadsheet.md): workbooks, worksheets, physical rows and cells, writes, exports.
 

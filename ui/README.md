@@ -1,4 +1,4 @@
-# Auto UI
+# Flowloom
 
 A local Chrome Manifest V3 sidebar extension for building visual and scripted browser automation workflows.
 
@@ -11,7 +11,7 @@ pnpm install
 pnpm build
 ```
 
-Open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and select the `ui/dist` folder. Open an ordinary HTTPS webpage and click the Auto UI toolbar icon to open the side panel. Grant access to the website when prompted. After changes, run `pnpm build` and reload the extension in Chrome. `pnpm dev` is a standalone UI preview and cannot control browser tabs.
+Open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and select the `ui/dist` folder. Open an ordinary HTTPS webpage and click the Flowloom toolbar icon to open the side panel. Grant access to the website when prompted. After changes, run `pnpm build` and reload the extension in Chrome. `pnpm dev` is a standalone UI preview and cannot control browser tabs.
 
 ## First workflow
 

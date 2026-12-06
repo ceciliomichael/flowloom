@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { activeTab, grantSites, isExtension, startPicker, stopPicker } from '../../extension/browser'
 import type { PickerEvent } from '../../extension/messages'
-import type { Locator } from '../../engine/types'
+import type { Interaction, Locator } from '../../engine/types'
+
+export interface StepPick {
+  workflowId: string
+  step: Interaction
+}
 
 interface Session {
   token: string
   tabId: number
   frames: number[]
+  assignment?: StepPick
 }
 
-export function usePicker(onCapture: (locator: Locator) => void, onError: (message: string) => void) {
+export function usePicker(onCapture: (locator: Locator, assignment?: StepPick) => void, onError: (message: string) => void) {
   const [tab, setTab] = useState<chrome.tabs.Tab | null>(null)
   const [picking, setPicking] = useState(false)
   const session = useRef<Session | null>(null)
@@ -44,7 +50,7 @@ export function usePicker(onCapture: (locator: Locator) => void, onError: (messa
       if (!current || sender.id !== chrome.runtime.id || sender.tab?.id !== current.tabId || message?.token !== current.token) return
       if (message.kind === 'AUTO_UI_PICKED') {
         cancel()
-        callbacks.current.onCapture(message.locator)
+        callbacks.current.onCapture(message.locator, current.assignment)
       } else if (message.kind === 'AUTO_UI_PICK_CANCELLED') cancel()
     }
     refresh()
@@ -66,13 +72,13 @@ export function usePicker(onCapture: (locator: Locator) => void, onError: (messa
     }
   }, [cancel])
 
-  async function pick() {
+  async function pick(assignment?: StepPick) {
     if (session.current) return
     if (!tab?.id || !tab.url) {
-      callbacks.current.onError('Open an HTTP or HTTPS page in Chrome, then open Auto UI from the extension toolbar.')
+      callbacks.current.onError('Open an HTTP or HTTPS page in Chrome, then open Flowloom from the extension toolbar.')
       return
     }
-    const current: Session = { token: crypto.randomUUID(), tabId: tab.id, frames: [] }
+    const current: Session = { token: crypto.randomUUID(), tabId: tab.id, frames: [], assignment }
     session.current = current
     setPicking(true)
     try {

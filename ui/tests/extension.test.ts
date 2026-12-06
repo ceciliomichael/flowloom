@@ -8,7 +8,7 @@ import { chromium } from 'playwright'
 import ExcelJS from 'exceljs'
 import type { Locator, Workflow } from '../src/engine/types'
 
-test('packaged extension captures, edits, executes and persists workbooks', { timeout: 90000 }, async () => {
+test('packaged extension captures, edits, executes and persists workbooks', { timeout: 150000 }, async () => {
   const server = createServer((request, response) => {
     response.setHeader('Content-Type', 'text/html; charset=utf-8')
     response.end(request.url === '/frame' ? '<button id="inFrame">Frame action</button>' : `<!doctype html>
@@ -54,11 +54,114 @@ test('packaged extension captures, edits, executes and persists workbooks', { ti
     const extensionId = new URL(worker.url()).hostname
     const target = await context.newPage()
     await target.goto(url)
-    const panel = await context.newPage()
+    let panel = await context.newPage()
     const errors: string[] = []
     panel.on('pageerror', error => errors.push(error.message))
     await panel.goto('chrome-extension://' + extensionId + '/index.html')
     await panel.getByRole('heading', { name: 'Workflows', exact: true }).waitFor()
+    assert.equal(await panel.getByRole('heading', { name: 'Flowloom', exact: true }).count(), 0)
+    assert.equal(await panel.getByText('Local', { exact: true }).count(), 0)
+    assert.equal(await panel.getByText('Local workspace', { exact: true }).count(), 0)
+    assert.equal(await panel.locator('header img').count(), 0)
+    const installedManifest = await worker.evaluate(() => chrome.runtime.getManifest())
+    assert.equal(installedManifest.name, 'Flowloom')
+    assert.ok(installedManifest.icons?.['128'])
+    const icon = await panel.evaluate(async () => {
+      const image = new Image()
+      image.src = chrome.runtime.getURL('icons/icon128.png')
+      await image.decode()
+      return [image.naturalWidth, image.naturalHeight]
+    })
+    assert.deepEqual(icon, [128, 128])
+    const themeToggle = panel.getByRole('button', { name: 'Toggle color theme' })
+    await themeToggle.click()
+    assert.equal(await panel.locator('html').getAttribute('data-theme'), 'dark')
+    await themeToggle.click()
+    assert.equal(await panel.locator('html').getAttribute('data-theme'), 'light')
+    const categoryTrigger = panel.getByRole('button', { name: 'Action category', exact: true })
+    await categoryTrigger.hover()
+    assert.equal(await categoryTrigger.locator('[role="tooltip"]').count(), 0)
+    await categoryTrigger.click()
+    const allCategories = panel.getByRole('option', { name: 'All action categories', exact: true })
+    await allCategories.hover()
+    assert.equal(await allCategories.locator('[role="tooltip"]').count(), 0)
+    await allCategories.click()
+    await panel.getByRole('button', { name: 'New action', exact: true }).click()
+    await panel.getByRole('option', { name: 'Browser · Get current URL', exact: true }).click()
+    await panel.getByRole('button', { name: 'Add', exact: true }).click()
+    assert.equal(await panel.getByRole('textbox', { name: 'Save URL into variable', exact: true }).inputValue(), 'currentUrl')
+    assert.equal(await panel.getByRole('button', { name: 'Captured element', exact: true }).count(), 0)
+    await panel.getByRole('button', { name: 'Delete step', exact: true }).click()
+    await panel.getByRole('button', { name: 'Action category', exact: true }).click()
+    await panel.getByRole('option', { name: 'Conditions', exact: true }).click()
+    await panel.getByRole('button', { name: 'New action', exact: true }).click()
+    await panel.getByRole('option', { name: 'Conditions · If', exact: true }).click()
+    await panel.getByRole('button', { name: 'Add', exact: true }).click()
+    const conditionStep = panel.locator('[data-step-path="1"]')
+    assert.match(await panel.getByRole('button', { name: 'Condition source', exact: true }).innerText(), /Website domain/)
+    await panel.getByRole('textbox', { name: 'Expected value', exact: true }).fill('127.0.0.1')
+    assert.equal(await conditionStep.getAttribute('data-selected'), 'true')
+    const selectedStyle = await conditionStep.evaluate(element => {
+      const card = element.lastElementChild!
+      const header = card.firstElementChild!
+      const sample = document.createElement('span')
+      sample.style.backgroundColor = 'var(--ss-selected)'
+      card.append(sample)
+      const selected = getComputedStyle(sample).backgroundColor
+      sample.remove()
+      return { background: getComputedStyle(header).backgroundColor, selected, border: getComputedStyle(card).borderTopColor }
+    })
+    assert.equal(selectedStyle.background, selectedStyle.selected)
+    assert.equal(selectedStyle.border, 'rgba(0, 0, 0, 0)')
+    assert.equal(await panel.getByRole('button', { name: 'Add inside block', exact: true }).count(), 0)
+    assert.equal(await panel.getByRole('button', { name: 'Insert action after', exact: true }).count(), 0)
+    assert.equal(await panel.getByRole('button', { name: 'Add', exact: true }).count(), 1)
+    await panel.getByRole('button', { name: 'Action category', exact: true }).click()
+    await panel.getByRole('option', { name: 'Conditions', exact: true }).click()
+    await panel.getByRole('button', { name: 'New action', exact: true }).click()
+    await panel.getByRole('option', { name: 'Conditions · If', exact: true }).click()
+    await panel.getByRole('button', { name: 'Add', exact: true }).click()
+    const nestedCondition = panel.locator('[data-step-path="1.then.1"]')
+    await panel.locator('[data-boundary-path="1.then.1:end"]').getByRole('button', { name: 'Add Else', exact: true }).click()
+    await panel.getByRole('button', { name: 'New action', exact: true }).click()
+    await panel.getByRole('option', { name: 'Control · End workflow', exact: true }).click()
+    await panel.getByRole('button', { name: 'Add', exact: true }).click()
+    assert.equal(await panel.locator('[data-step-path="1.then.1.else.1"]').count(), 1)
+    assert.equal(await panel.locator('[data-step-path]').count(), 3)
+    // Selecting the matching End if inserts outside the block using the same Add control.
+    await panel.locator('[data-boundary-path="1:end"]').getByRole('button', { name: /^End if/ }).click()
+    await panel.getByRole('button', { name: 'New action', exact: true }).click()
+    await panel.getByRole('option', { name: 'Control · Log value', exact: true }).click()
+    await panel.getByRole('button', { name: 'Add', exact: true }).click()
+    await panel.locator('[data-step-path="2"]').getByRole('button', { name: 'Delete step', exact: true }).click()
+    // Restore the sequential draft across a panel reload.
+    await panel.reload()
+    await panel.locator('[data-step-path="1.then.1.else.1"]').waitFor()
+    assert.equal(await nestedCondition.count(), 1)
+    assert.equal(await panel.locator('[data-boundary="end_if"]').count(), 2)
+    const widths = await panel.locator('[data-step-path], [data-boundary]').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width))
+    assert.ok(widths.every(width => Math.abs(width - widths[0]) < 1), 'Nested actions must have equal width')
+    const rails = await panel.locator('[data-step-path], [data-boundary]').evaluateAll(elements => elements.map(element => {
+      const rail = element.firstElementChild!
+      const circle = rail.firstElementChild!.getBoundingClientRect()
+      const bounds = rail.getBoundingClientRect()
+      const line = getComputedStyle(rail, '::after')
+      return { center: circle.top + circle.height / 2, end: bounds.bottom - parseFloat(line.bottom), content: line.content }
+    }))
+    for (let i = 0; i < rails.length - 1; i++) {
+      assert.ok(Math.abs(rails[i].end - rails[i + 1].center) < 1, 'Rail must connect to the next step number')
+    }
+    assert.equal(rails.at(-1)!.content, 'none', 'Rail must stop at the last step')
+    await panel.getByRole('button', { name: 'Script', exact: true }).click()
+    assert.match(await panel.getByRole('textbox', { name: 'Workflow script' }).inputValue(), /source: domain/)
+    assert.match(await panel.getByRole('textbox', { name: 'Workflow script' }).inputValue(), /right: 127\.0\.0\.1/)
+    assert.match(await panel.getByRole('textbox', { name: 'Workflow script' }).inputValue(), /else:\s*\n\s*- action: stop/)
+    await panel.getByRole('button', { name: 'Visual', exact: true }).click()
+    if (await conditionStep.getByRole('button', { name: /^If/ }).first().getAttribute('aria-expanded') === 'false') await conditionStep.getByRole('button', { name: /^If/ }).first().click()
+    panel.once('dialog', dialog => dialog.accept())
+    await conditionStep.getByRole('button', { name: 'Delete step', exact: true }).click()
+    await panel.getByRole('button', { name: 'Action category', exact: true }).click()
+    await panel.getByRole('option', { name: 'All action categories', exact: true }).click()
     // A dropdown inside a label previously received a second activation after selection.
     await panel.getByRole('button', { name: 'New action', exact: true }).click()
     await panel.getByRole('option', { name: 'Extraction · Read element', exact: true }).click()
@@ -71,14 +174,131 @@ test('packaged extension captures, edits, executes and persists workbooks', { ti
     await panel.getByRole('button', { name: 'Delete step', exact: true }).click()
     // Verify the actual Softsurface dropdown opens and selects an action.
     await panel.getByRole('button', { name: 'New action', exact: true }).click()
-    await panel.getByRole('option', { name: 'Logic · Set variable', exact: true }).click()
+    await panel.getByRole('option', { name: 'Variables · Set variable', exact: true }).click()
     await panel.getByRole('button', { name: 'Add', exact: true }).click()
     await panel.getByText('Variable name', { exact: true }).waitFor()
     await panel.getByRole('button', { name: 'Script', exact: true }).click()
     assert.match(await panel.getByRole('textbox', { name: 'Workflow script' }).inputValue(), /action: set/)
     await panel.getByRole('textbox', { name: 'Workflow script' }).fill('name: Browser test\nsteps:\n  - action: set\n    into: result\n    value: 42\n  - action: assert\n    condition: result == 42')
     await panel.getByRole('button', { name: 'Visual', exact: true }).click()
-    await panel.getByText('Assert condition', { exact: true }).waitFor()
+    await panel.getByRole('button', { name: /Assert condition/ }).waitFor()
+    const initialScript = 'name: Browser test\nsteps:\n  - action: set\n    into: result\n    value: 42\n  - action: assert\n    condition: result == 42'
+    await panel.getByRole('button', { name: 'Script', exact: true }).click()
+    await panel.getByRole('textbox', { name: 'Workflow script' }).fill(initialScript.replace('Browser test', 'Saved baseline'))
+    // Drafts are recoverable after a real panel close, but do not reach permanent storage.
+    await panel.getByRole('button', { name: 'Save', exact: true }).click()
+    await panel.getByText(/top-level actions · Saved/).waitFor()
+    const committed = await worker.evaluate(async () => (await chrome.storage.local.get('auto-ui-workspace-v1'))['auto-ui-workspace-v1'])
+    assert.equal(committed.workflows[0].name, 'Saved baseline')
+    await panel.getByRole('textbox', { name: 'Workflow script' }).fill(initialScript)
+    await panel.getByText(/top-level actions · Unsaved/).waitFor()
+    assert.deepEqual(await worker.evaluate(async () => (await chrome.storage.local.get('auto-ui-workspace-v1'))['auto-ui-workspace-v1']), committed)
+    await panel.getByRole('textbox', { name: 'Workflow script' }).press('Control+s')
+    await panel.getByText(/top-level actions · Saved/).waitFor()
+    const saved = await worker.evaluate(async () => (await chrome.storage.local.get('auto-ui-workspace-v1'))['auto-ui-workspace-v1'])
+    assert.equal(saved.workflows[0].name, 'Browser test')
+    const unfinished = 'name: unfinished\nsteps: ['
+    await panel.getByRole('textbox', { name: 'Workflow script' }).fill(unfinished)
+    await panel.getByRole('textbox', { name: 'Workflow script' }).press('Control+s')
+    await panel.getByText('Fix the invalid YAML before saving.', { exact: true }).waitFor()
+    assert.deepEqual(await worker.evaluate(async () => (await chrome.storage.local.get('auto-ui-workspace-v1'))['auto-ui-workspace-v1']), saved)
+    await panel.getByRole('button', { name: 'Elements', exact: true }).click()
+    await panel.waitForFunction(async () => {
+      const state = (await chrome.storage.session.get('flowloom-session-panel'))['flowloom-session-panel']
+      return state?.view === 'elements' && Object.values(state.editors).some((editor: any) => editor.script?.error)
+    })
+    await panel.close()
+    panel = await context.newPage()
+    panel.on('pageerror', error => errors.push(error.message))
+    await panel.goto('chrome-extension://' + extensionId + '/index.html')
+    await panel.getByRole('heading', { name: 'Elements', exact: true }).waitFor()
+    await panel.getByRole('button', { name: 'Workflows', exact: true }).click()
+    assert.equal(await panel.getByRole('textbox', { name: 'Workflow script' }).inputValue(), unfinished)
+    await panel.getByRole('textbox', { name: 'Workflow script' }).fill(initialScript)
+    await panel.getByRole('button', { name: 'Visual', exact: true }).click()
+    // Verify successful clipboard feedback, its reset, and failure handling
+    // without depending on access to the host machine's system clipboard.
+    await panel.evaluate(() => {
+      const state = globalThis as typeof globalThis & { copiedText?: string; rejectCopy?: boolean }
+      Object.defineProperty(navigator.clipboard, 'writeText', {
+        configurable: true,
+        value: Object.getOwnPropertyDescriptor({
+          async write(text: string) {
+            if (state.rejectCopy) throw new Error('Clipboard denied by test')
+            state.copiedText = text
+          },
+        }, 'write')?.value,
+      })
+    })
+    await panel.getByRole('button', { name: 'Script', exact: true }).click()
+    const copySource = panel.getByRole('textbox', { name: 'Workflow script' })
+    const reference = panel.getByRole('button', { name: 'Scripting reference', exact: true })
+    assert.equal(await reference.locator('[role="tooltip"]').count(), 0)
+    assert.equal(await reference.getAttribute('aria-expanded'), 'false')
+    await reference.click()
+    assert.equal(await reference.getAttribute('aria-expanded'), 'true')
+    const referenceBody = panel.getByRole('region', { name: 'Scripting reference', exact: true })
+    await referenceBody.getByRole('button', { name: 'Copy code', exact: true }).click()
+    await referenceBody.getByRole('button', { name: 'Copied', exact: true }).waitFor()
+    assert.equal(await panel.evaluate(() => (globalThis as typeof globalThis & { copiedText?: string }).copiedText), await referenceBody.locator('pre code').textContent())
+    await reference.click()
+    assert.equal(await reference.getAttribute('aria-expanded'), 'false')
+    const copy = panel.getByRole('button', { name: 'Copy', exact: true })
+    await copy.hover()
+    assert.equal(await copy.locator('..').locator('[role="tooltip"]').count(), 0)
+    await copy.click()
+    await panel.getByRole('button', { name: 'Copied!', exact: true }).waitFor()
+    assert.equal(await panel.evaluate(() => (globalThis as typeof globalThis & { copiedText?: string }).copiedText), await copySource.inputValue())
+    await copy.waitFor()
+    await panel.evaluate(() => { (globalThis as typeof globalThis & { rejectCopy?: boolean }).rejectCopy = true })
+    await copy.click()
+    await panel.getByText('Clipboard denied by test', { exact: true }).waitFor()
+    assert.equal(await panel.getByRole('button', { name: 'Copied!', exact: true }).count(), 0)
+    await panel.getByRole('button', { name: 'Dismiss message', exact: true }).click()
+    await panel.evaluate(() => { (globalThis as typeof globalThis & { rejectCopy?: boolean }).rejectCopy = false })
+    await panel.getByRole('button', { name: 'Visual', exact: true }).click()
+    const deleteWorkflow = panel.getByRole('button', { name: 'Delete workflow', exact: true })
+    await deleteWorkflow.hover()
+    const deleteTooltip = panel.getByRole('tooltip', { name: 'Delete workflow', exact: true })
+    await deleteTooltip.waitFor()
+    const tooltipPosition = await deleteTooltip.evaluate(async element => {
+      const initial = element.getBoundingClientRect()
+      const style = getComputedStyle(element)
+      const transition = style.transitionProperty
+      const transform = style.transform
+      await new Promise(resolve => setTimeout(resolve, 250))
+      const settled = element.getBoundingClientRect()
+      return { transition, transform, shift: Math.hypot(settled.x - initial.x, settled.y - initial.y) }
+    })
+    assert.equal(tooltipPosition.transition, 'opacity', 'Tooltip must not animate its position')
+    assert.equal(tooltipPosition.transform, 'none', 'Floating tooltip must not inherit the fallback translation')
+    assert.ok(tooltipPosition.shift < 1, 'Tooltip should appear at its final position immediately')
+    assert.equal(await panel.locator('[title]').count(), 0, 'No native title tooltips in the application')
+    const runButton = panel.getByRole('button', { name: 'Run workflow', exact: true })
+    const blank = await context.newPage()
+    await blank.goto('about:blank')
+    await blank.bringToFront()
+    await panel.getByText('No accessible website', { exact: true }).waitFor()
+    assert.equal(await runButton.isDisabled(), true)
+    await panel.getByRole('button', { name: 'Script', exact: true }).click()
+    const script = panel.getByRole('textbox', { name: 'Workflow script' })
+    const originalScript = await script.inputValue()
+    await script.fill('name: Navigate later\nsteps:\n  - action: log\n    value: first\n  - action: navigate\n    url: ' + url)
+    assert.equal(await runButton.isDisabled(), true)
+    await script.fill('name: Relative navigation\nsteps:\n  - action: navigate\n    url: /users')
+    assert.equal(await runButton.isDisabled(), true)
+    await script.fill('name: Start from blank\nsteps:\n  - action: navigate\n    url: ' + url + '\n  - action: get_url\n    into: currentUrl\n  - action: assert\n    condition: currentUrl == "' + url + '/"\n  - action: if\n    condition: currentUrl == "' + url + '/"\n    then:\n      - action: get_url\n        into: branchUrl\n    else:\n      - action: set\n        into: branchUrl\n        value: Wrong branch\n  - action: assert\n    condition: currentUrl == branchUrl')
+    assert.equal(await runButton.isEnabled(), true)
+    await runButton.click()
+    await blank.waitForURL(url + '/')
+    await panel.getByText('Workflow completed', { exact: true }).waitFor({ timeout: 15000 })
+    await blank.close()
+    await target.bringToFront()
+    await panel.getByRole('button', { name: 'Workflows', exact: true }).click()
+    await script.fill(originalScript)
+    await panel.getByRole('button', { name: 'Visual', exact: true }).click()
+    await panel.getByText('127.0.0.1', { exact: true }).waitFor()
+    assert.equal(await runButton.isEnabled(), true)
     await panel.getByRole('button', { name: 'Run workflow', exact: true }).click()
     await panel.getByText('Workflow completed', { exact: true }).waitFor()
     // Use the extension's content script and messages against the real local page.
@@ -116,6 +336,12 @@ test('packaged extension captures, edits, executes and persists workbooks', { ti
         { kind: 'AUTO_UI_INTERACT', step, locator, value }, { frameId: 0 }), { tabId, step, locator, value })
     }
     assert.deepEqual(await action({ action: 'fill' }, user, 'john@example.com'), { ok: true, value: null })
+    assert.deepEqual(await action({ action: 'clear_field' }, user), { ok: true, value: null })
+    const focused = await panel.evaluate(tabId => chrome.tabs.sendMessage(tabId, { kind: 'AUTO_UI_TYPE_TEXT', text: 'john@example.com' }, { frameId: 0 }), tabId)
+    assert.deepEqual(focused, { ok: true, value: null })
+    assert.equal(await target.locator('#user').inputValue(), 'john@example.com')
+    assert.deepEqual(await panel.evaluate(tabId => chrome.tabs.sendMessage(tabId, { kind: 'AUTO_UI_PRESS_FOCUSED', key: 'Enter' }, { frameId: 0 }), tabId), { ok: true, value: null })
+    assert.equal(await target.locator('#result').textContent(), 'john@example.com')
     assert.deepEqual(await action({ action: 'read', mode: 'value' }, user), { ok: true, value: 'john@example.com' })
     assert.deepEqual(await action({ action: 'click' }, search), { ok: true, value: null })
     assert.deepEqual(await action({ action: 'read', mode: 'text' }, result), { ok: true, value: 'john@example.com' })
@@ -150,6 +376,84 @@ test('packaged extension captures, edits, executes and persists workbooks', { ti
     await panel.getByRole('button', { name: 'Run workflow', exact: true }).click()
     await panel.getByText('Workflow completed', { exact: true }).waitFor({ timeout: 15000 })
     assert.equal(await target.locator('#user').inputValue(), 'configured@example.com')
+    // Bind an uncaptured nested action without appending a new step or changing
+    // its value. Global picking above still adds a new action.
+    await panel.getByRole('button', { name: 'Workflows', exact: true }).click()
+    await panel.getByRole('button', { name: 'Script', exact: true }).click()
+    await panel.getByRole('textbox', { name: 'Workflow script' }).fill(`name: Assign and reorder
+steps:
+  - action: log
+    value: first
+  - action: foreach
+    source: '["dogs"]'
+    item: upn
+    body:
+      - action: fill
+        target: ""
+        value: =upn
+  - action: log
+    value: last
+`)
+    await panel.getByRole('button', { name: 'Visual', exact: true }).click()
+    const loop = panel.locator('[data-step-path="2"]')
+    assert.equal(await loop.count(), 1)
+    const nested = panel.locator('[data-step-path="2.1"]')
+    await nested.getByRole('button', { name: /Fill field/ }).click()
+    await target.bringToFront()
+    await panel.getByRole('button', { name: 'Pick element for this step', exact: true }).click()
+    await target.waitForFunction(() => Boolean(document.querySelector('html > div[style*="2147483647"]')))
+    await target.locator('#user').hover()
+    await target.locator('#user').click()
+    await capture.waitFor()
+    assert.equal(await capture.getByRole('button', { name: 'Interaction', exact: true }).count(), 0)
+    await capture.getByRole('textbox', { name: 'Script reference ID' }).fill('assigned_user')
+    await capture.getByRole('button', { name: 'Assign to step', exact: true }).click()
+    await capture.waitFor({ state: 'hidden' })
+    assert.match(await panel.getByRole('button', { name: 'Captured element', exact: true }).innerText(), /assigned_user/)
+    assert.match(await panel.getByRole('button', { name: 'Value variable', exact: true }).innerText(), /upn/)
+    assert.equal(await panel.locator('[data-step-path]').count(), 4)
+    // Close the loop card and drag a collapsed step to the end. Check the
+    // insertion indicator before releasing, and ensure YAML reflects the move.
+    await nested.getByRole('button', { name: /Fill field/ }).click()
+    const first = panel.locator('[data-step-path="1"]')
+    const last = panel.locator('[data-step-path="3"]')
+    const handle = first.getByRole('button', { name: 'Drag to reorder', exact: true })
+    await handle.scrollIntoViewIfNeeded()
+    const dragData = await panel.evaluateHandle(() => new DataTransfer())
+    await handle.dispatchEvent('dragstart', { dataTransfer: dragData })
+    assert.equal(await first.getAttribute('data-dragging'), 'true')
+    const bounds = await last.boundingBox()
+    assert.ok(bounds)
+    await last.dispatchEvent('dragover', { dataTransfer: dragData, clientX: bounds.x + 20, clientY: bounds.y + bounds.height - 4 })
+    assert.equal(await last.getAttribute('data-drop'), 'after')
+    await last.dispatchEvent('drop', { dataTransfer: dragData, clientX: bounds.x + 20, clientY: bounds.y + bounds.height - 4 })
+    await handle.dispatchEvent('dragend', { dataTransfer: dragData })
+    assert.equal(await panel.locator('[data-drop]').count(), 0)
+    assert.equal(await panel.locator('[data-step-path] button[aria-expanded="true"]').count(), 0, 'Dragging collapsed steps must not expand them')
+    await handle.hover()
+    assert.equal(await handle.evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)')
+    const hoverBounds = await handle.evaluate(element => {
+      const header = element.parentElement!
+      const card = header.parentElement!
+      const dragBounds = element.getBoundingClientRect()
+      const headerBounds = header.getBoundingClientRect()
+      const cardBounds = card.getBoundingClientRect()
+      return {
+        hover: getComputedStyle(header).backgroundColor,
+        fullHeight: Math.abs(dragBounds.height - headerBounds.height) < 1,
+        fullWidth: Math.abs(headerBounds.width - (cardBounds.width - card.clientLeft - parseFloat(getComputedStyle(card).borderRightWidth))) < 1,
+      }
+    })
+    assert.notEqual(hoverBounds.hover, 'rgba(0, 0, 0, 0)')
+    assert.ok(hoverBounds.fullHeight, 'Drag handle must occupy the full header height')
+    assert.ok(hoverBounds.fullWidth, 'Hover must cover the entire card header')
+    await panel.getByRole('button', { name: 'Script', exact: true }).click()
+    const reordered = await panel.getByRole('textbox', { name: 'Workflow script' }).inputValue()
+    assert.ok(reordered.indexOf('action: foreach') < reordered.indexOf('value: last'))
+    assert.ok(reordered.indexOf('value: last') < reordered.indexOf('value: first'))
+    assert.match(reordered, /target: assigned_user/)
+    assert.match(reordered, /value: =upn/)
+    await panel.getByRole('button', { name: 'Visual', exact: true }).click()
     // Emulate Enter's implicit form submission without debugger permission.
     await panel.getByRole('button', { name: 'Workflows', exact: true }).click()
     await panel.getByRole('button', { name: 'Script', exact: true }).click()

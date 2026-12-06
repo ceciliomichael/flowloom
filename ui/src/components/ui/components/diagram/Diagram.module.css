@@ -1,0 +1,270 @@
+.diagram {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  font-family: var(--ss-font);
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.header > strong {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--ss-font-size-control);
+  font-weight: var(--ss-weight-medium);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.zoomValue {
+  min-width: 44px;
+  text-align: center;
+  font:
+    var(--ss-weight-medium) var(--ss-font-size-small) / var(--ss-line-small)
+    var(--ss-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--ss-muted);
+}
+.viewport {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 640px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: grab;
+  border-radius: var(--ss-control-radius);
+  background: var(--ss-panel);
+}
+.viewport:active {
+  cursor: grabbing;
+}
+.viewport:focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: -2px;
+}
+.canvas {
+  display: block;
+  margin-inline: auto;
+  flex: none;
+  color: var(--ss-text);
+  font-family: var(--ss-font);
+  user-select: none;
+}
+.nodeShape,
+.surface {
+  fill: var(--ss-panel-2);
+  stroke: var(--ss-line);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.nodeShape,
+.nodeElevation {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 8%));
+}
+.nodeShape:is(rect) {
+  rx: var(--ss-card-radius);
+  ry: var(--ss-card-radius);
+}
+.divider,
+.gridLine {
+  fill: none;
+  stroke: var(--ss-line);
+  stroke-width: 1;
+}
+.actor,
+.edge,
+.endRing,
+.lifeline,
+.dependency {
+  stroke: var(--ss-text);
+  stroke: color-mix(in srgb, var(--ss-text) 85%, var(--ss-muted));
+}
+.actor,
+.edge,
+.endRing,
+.lifeline,
+.dependency,
+.relationshipMarker {
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  shape-rendering: geometricPrecision;
+}
+.solidNode {
+  fill: var(--ss-text);
+}
+.endRing {
+  fill: var(--ss-panel);
+}
+.group {
+  fill: var(--ss-panel-2);
+  fill-opacity: 0.45;
+  stroke: var(--ss-line);
+  stroke-width: 1;
+  rx: var(--ss-card-radius);
+  ry: var(--ss-card-radius);
+}
+.label {
+  fill: var(--ss-text);
+}
+.mutedText {
+  fill: var(--ss-muted);
+}
+.edge {
+  fill: none;
+}
+.markerSurface {
+  fill: var(--ss-panel);
+}
+.badgeBase {
+  fill: var(--ss-panel);
+  rx: var(--ss-control-radius);
+  ry: var(--ss-control-radius);
+}
+.badge {
+  fill: var(--ss-panel-2);
+  stroke: var(--ss-line);
+  stroke-width: 1;
+  rx: var(--ss-control-radius);
+  ry: var(--ss-control-radius);
+}
+.badgeText {
+  fill: var(--ss-text);
+}
+.canvas [data-tone="success"] .badge {
+  fill: var(--ss-green-bg);
+  stroke: var(--ss-green);
+  stroke-opacity: 0.45;
+}
+.canvas [data-tone="success"] .badgeText {
+  fill: var(--ss-green);
+}
+.canvas [data-tone="danger"] .badge {
+  fill: var(--ss-red-bg);
+  stroke: var(--ss-red);
+  stroke-opacity: 0.45;
+}
+.canvas [data-tone="danger"] .badgeText {
+  fill: var(--ss-red);
+}
+.lifeline {
+  stroke: var(--ss-muted);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+  fill: none;
+}
+.taskBar {
+  fill: var(--ss-selected);
+  stroke: var(--ss-muted);
+  stroke-width: 1;
+}
+.taskBar[data-status="done"] {
+  fill: var(--ss-green-bg);
+  stroke: var(--ss-green);
+}
+.taskBar[data-status="crit"] {
+  fill: var(--ss-red-bg);
+  stroke: var(--ss-red);
+}
+.taskBar[data-status="active"] {
+  fill: var(--ss-accent);
+  stroke: var(--ss-accent);
+}
+.dependency {
+  fill: none;
+  stroke-dasharray: none;
+}
+.timelineHeader,
+.chartPlot {
+  fill: var(--ss-panel-2);
+}
+.timelineSection {
+  fill: var(--ss-panel-2);
+  fill-opacity: 0.65;
+}
+.timelineWeekend {
+  fill: var(--ss-muted);
+  fill-opacity: 0.075;
+  pointer-events: none;
+}
+.timelineDuration {
+  fill: var(--ss-text);
+}
+.timelineDuration[data-status="active"] {
+  fill: var(--ss-panel);
+}
+.timelineDependency {
+  fill: none;
+  stroke: var(--ss-text);
+  stroke: color-mix(in srgb, var(--ss-text) 85%, var(--ss-muted));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chartBar {
+  fill-opacity: 0.78;
+}
+.chartPoint {
+  stroke: var(--ss-panel);
+  stroke-width: 1.5;
+}
+.chartSeries {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.multiplicity {
+  fill: var(--ss-panel-2);
+  stroke: var(--ss-line);
+  stroke-width: 1;
+  rx: 6;
+  ry: 6;
+}
+.pieSlice {
+  stroke: var(--ss-panel);
+  stroke-width: 1.5;
+}
+.placeholder {
+  min-height: 120px;
+}
+.expanded {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.expanded .viewport {
+  max-height: 65vh;
+}
+.source {
+  min-width: 0;
+  border: 1px solid var(--ss-line);
+  border-radius: var(--ss-card-radius);
+  overflow: hidden;
+  background: var(--ss-panel);
+}
+.sourceHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 8px 3px 12px;
+  border-bottom: 1px solid var(--ss-line);
+  font-size: var(--ss-font-size-control);
+}
+.source pre {
+  margin: 0;
+  padding: 6px 12px;
+  overflow: auto;
+  font: var(--ss-font-size-control) / 1.55 var(--ss-font-code, monospace);
+  color: var(--ss-text);
+}
+.source code {
+  font: inherit;
+}

@@ -2,7 +2,7 @@
 
 [Documentation index](../index.md)
 
-Read the documentation index and relevant action references before generating Auto UI YAML. Treat the parser, action types, interpreter and expression evaluator as the source of truth. Auto UI is a restricted workflow DSL, not JavaScript, Playwright or browser console code.
+Read the documentation index and relevant action references before generating Flowloom YAML. Treat the parser, action types, interpreter and expression evaluator as the source of truth. Flowloom is a restricted workflow DSL, not JavaScript, Playwright or browser console code.
 
 ## Inputs to request or obtain from the user
 
@@ -21,10 +21,11 @@ If a nonessential input is missing, provide a clearly labeled placeholder instea
 - Need multiple columns from each record: `foreach` source `rows`, item `row`, access `row.Header`.
 - Exact Excel coordinates, sheets or updating original layout: `open_workbook` -> `select_sheet` -> `foreach_row` -> `cell(...)` -> `write_cell` -> `export_workbook`.
 - Do not confuse zero-based record-array indices with one-based physical row numbers. For a file without headers, use workbook coordinates starting at row 1.
+- Prefer structured conditions for straightforward comparisons so the workflow is editable without coding in Visual mode. For a website guard, use `condition: {source: domain, operator: equals, right: example.com}`, an empty TRUE branch, and Navigate in FALSE. Common actions belong after the conditional. Use an expression string only for advanced comparisons. Captured IDs are unnecessary for tab-level and focused keyboard actions.
 
 ## Prompt template
 
-> Generate a valid Auto UI YAML workflow using the documentation in docs/index.md. Workbook: Users.xlsx. Sheet: Users. UPN column: A. Start at row 2 and continue to the last row. Browser start URL: [actual URL]. Captured IDs: search_field, result_user. Fill each UPN, press Enter, wait for a result, read it, write the result in column C of the same row, and export Users-result.xlsx. Skip blank UPNs. Do not use arbitrary JavaScript or unrecognized action names.
+> Generate a valid Flowloom YAML workflow using the documentation in docs/index.md. Workbook: Users.xlsx. Sheet: Users. UPN column: A. Start at row 2 and continue to the last row. Browser start URL: [actual URL]. Captured IDs: search_field, result_user. Fill each UPN, press Enter, wait for a result, read it, write the result in column C of the same row, and export Users-result.xlsx. Skip blank UPNs. Do not use arbitrary JavaScript or unrecognized action names.
 
 ## Response requirements
 

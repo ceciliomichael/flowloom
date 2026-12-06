@@ -2,7 +2,7 @@
 
 [Documentation index](../index.md)
 
-Auto UI uses YAML, not executable JavaScript. A script has exactly two root fields:
+Flowloom uses YAML, not executable JavaScript. A script has exactly two root fields:
 
 ```yaml
 name: Example workflow
@@ -31,7 +31,7 @@ Fields documented as **Value** accept a string, number, boolean or null.
 | `"=[]"` | Empty array |
 | `"==something"` | Literal string starting with equals |
 
-In a visual Expression / variable field omit the leading equals. YAML requires it in Value fields. In contrast, `if.condition`, `assert.condition`, and `foreach.source` are expression strings **without** a leading equals.
+In a visual Expression / variable field omit the leading equals. YAML requires it in Value fields. The visual variable, list and Excel-cell selectors generate these expressions automatically. Legacy string conditions and `foreach.source` are expressions **without** a leading equals. A structured condition instead uses a mapping with `source`, `operator`, and any required operand fields; operands are ordinary Values. See [Logic and control](actions/logic.md).
 
 Variables are case-sensitive names consisting of letters, digits, underscores or dollar signs; they must not begin with a digit. `__proto__`, `prototype`, and `constructor` are forbidden. Runtime variables begin empty for every run. Loop item variables are restored to their previous values, or removed after the loop. Workbook aliases have the same naming rules but live in a separate runtime workbook registry.
 
@@ -59,4 +59,4 @@ steps:
             value: Skipped
 ```
 
-The visual and script editors use one validated model. Invalid script drafts are not runnable or saved as the workflow until corrected. See [actions](../index.md) for exact fields.
+The visual and script editors use one validated model. Visual mode projects structured YAML into full-width sequential cards with automatic control-flow boundaries. Else if is a nested if that is the only action in an else branch. Boundaries themselves are not YAML actions. Labels and jumps are literal names scoped to their own action array. Invalid script drafts are not runnable or saved as the workflow until corrected. See [actions](../index.md) for exact fields.

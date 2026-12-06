@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
 import { FiFileText, FiUpload, FiTrash2, FiPlus } from 'react-icons/fi'
 import { Button, IconButton } from '../../components/ui/components/button/Button'
+import { Tooltip } from '../../components/ui/components/tooltip/Tooltip'
 import { Card } from '../../components/ui/components/card/Card'
 import { EmptyState } from '../../components/ui/components/empty-state/EmptyState'
 import { Badge } from '../../components/ui/components/badge/Badge'
 import { Dropdown } from '../../components/ui/components/dropdown/Dropdown'
+import { InlineCode } from '../../components/ui/components/markdown/typography/MarkdownTypography'
 import { display } from '../../engine/expressions'
 import { loadWorkbook, worksheetDataset } from '../../engine/spreadsheet'
 import type { Dataset } from '../../engine/types'
@@ -70,14 +72,14 @@ export function DataPanel({ datasets, running, onImport, onDelete, onUse, onOpen
         <Button size="sm" leadingIcon={<FiPlus />} disabled={running} onClick={() => onUse(dataset)}>Use in workflow</Button>
         <Button size="sm" leadingIcon={<FiPlus />} disabled={running} onClick={() => onOpen(dataset)}>Open workbook</Button>
         <span className={common.grow} />
-        <IconButton label="Remove dataset" title="Remove dataset" size="sm" variant="ghost" disabled={running} onClick={() => onDelete(dataset.id)}><FiTrash2 /></IconButton>
+        <Tooltip content="Remove dataset"><IconButton label="Remove dataset" size="sm" variant="ghost" disabled={running} onClick={() => onDelete(dataset.id)}><FiTrash2 /></IconButton></Tooltip>
       </div>
       {expanded === dataset.id && <>
         {!!dataset.sheets?.length && <Dropdown label="Preview worksheet" disabled={loading} value={preview?.datasetId === dataset.id ? preview.sheet : dataset.sheets[0].name}
           options={dataset.sheets.map(sheet => ({ value: sheet.name, label: sheet.name }))} onValueChange={sheet => void selectSheet(dataset, sheet)} />}
-        <p className={common.muted}>Header references: <code>row["{current.columns[0]}"]</code> or <code>column(rows, "{current.columns[0]}")</code>. This preview omits empty rows.</p>
+        <p className={common.muted}>Header references: <InlineCode>{'row[' + JSON.stringify(current.columns[0]) + ']'}</InlineCode> or <InlineCode>{'column(rows, ' + JSON.stringify(current.columns[0]) + ')'}</InlineCode>. This preview omits empty rows.</p>
         <div className={common.tableWrap}><table className={common.table}><thead><tr><th>#</th>{current.columns.map((column, index) => <th key={column}>{columnLetter(index)} · {column}</th>)}</tr></thead>
-          <tbody>{current.rows.slice(0, 20).map((row, index) => <tr key={index}><td>{index + 1}</td>{current.columns.map(column => <td key={column} title={display(row[column])}>{display(row[column])}</td>)}</tr>)}</tbody></table></div>
+          <tbody>{current.rows.slice(0, 20).map((row, index) => <tr key={index}><td>{index + 1}</td>{current.columns.map(column => <td key={column}><Tooltip className={common.cellTooltip} content={display(row[column])} onlyWhenTruncated focusTrigger={false}><span>{display(row[column])}</span></Tooltip></td>)}</tr>)}</tbody></table></div>
         <p className={common.muted}>Showing {Math.min(current.rows.length, 20)} of {current.rows.length} rows.</p>
       </>}
     </Card>})}

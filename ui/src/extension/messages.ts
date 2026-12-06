@@ -11,7 +11,7 @@ export type RuntimeRequest =
 
 export async function runtimeRequest<T>(request: RuntimeRequest): Promise<T> {
   const response = await chrome.runtime.sendMessage(request) as { ok: true; value: T } | { ok: false; error: string } | undefined
-  if (!response) throw new Error('Auto UI background is unavailable')
+  if (!response) throw new Error('Flowloom background is unavailable')
   if (!response.ok) throw new Error(response.error)
   return response.value
 }
@@ -19,6 +19,8 @@ export async function runtimeRequest<T>(request: RuntimeRequest): Promise<T> {
 export type ContentRequest =
   | { kind: 'AUTO_UI_PICK_START'; token: string }
   | { kind: 'AUTO_UI_PICK_STOP' }
+  | { kind: 'AUTO_UI_PRESS_FOCUSED'; key: string }
+  | { kind: 'AUTO_UI_TYPE_TEXT'; text: string }
   | { kind: 'AUTO_UI_INTERACT'; step: Interaction; locator: Locator; value: DataValue }
 
 export type PickerEvent =

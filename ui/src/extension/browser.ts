@@ -1,7 +1,35 @@
-import { isInteraction, type DataValue, type Interaction, type Locator, type Step } from '../engine/types'
+import { isInteraction, type Condition, type DataValue, type Interaction, type Locator, type Step } from '../engine/types'
+import { display, resolveValue } from '../engine/expressions'
 import type { ContentRequest, ContentResponse } from './messages'
 
 export const isExtension = () => typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id && chrome.tabs)
+
+function websiteUrl(address: string | undefined): string | undefined {
+  if (!address || !/^https?:\/\//i.test(address.trim())) return undefined
+  try {
+    const url = new URL(address)
+    return ['http:', 'https:'].includes(url.protocol) && url.hostname ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export const manualStartHint = 'Open an HTTP or HTTPS page, or start the workflow with Navigate to an absolute HTTP or HTTPS URL.'
+
+// Manual runs need a real tab. A non-website tab can be navigated without
+// requesting permission to its current, restricted URL.
+export function manualStartSite(steps: Step[], tab: Pick<chrome.tabs.Tab, 'id' | 'url'> | null): string | undefined {
+  if (tab?.id === undefined) return undefined
+  const current = websiteUrl(tab.url)
+  if (current) return current
+  const first = steps[0]
+  if (first?.action !== 'navigate') return undefined
+  try {
+    return websiteUrl(display(resolveValue(first.url, Object.create(null))))
+  } catch {
+    return undefined
+  }
+}
 
 export function sitePattern(url: string): string {
   const parsed = new URL(url)
@@ -28,6 +56,15 @@ export function planSites(steps: Step[], elements: Locator[]) {
   const datasets = new Set<string>()
   let browser = false
   let confirmation = false
+  function inspectCondition(condition: Condition) {
+    if (typeof condition === 'string' || condition.source === 'value') return
+    browser = true
+    if (condition.source === 'element') {
+      const locator = elements.find(item => item.id === condition.target)
+      if (!locator) throw new Error('Unknown captured element: ' + condition.target)
+      sites.add(locator.origin)
+    }
+  }
   function visit(list: Step[]) {
     for (const step of list) {
       if (isInteraction(step)) {
@@ -38,10 +75,18 @@ export function planSites(steps: Step[], elements: Locator[]) {
       } else if (step.action === 'navigate') {
         browser = true
         if (typeof step.url === 'string' && /^https?:\/\//i.test(step.url)) sites.add(step.url)
+      } else if (step.action === 'get_url' || step.action === 'refresh' || step.action === 'go_back' || step.action === 'go_forward' || step.action === 'press_focused' || step.action === 'type_text' || step.action === 'scroll_page') {
+        browser = true
       } else if (step.action === 'if') {
+        inspectCondition(step.condition)
         visit(step.then)
         visit(step.else)
-      } else if (step.action === 'foreach' || step.action === 'foreach_row') {
+      } else if (step.action === 'while') {
+        inspectCondition(step.condition)
+        visit(step.body)
+      } else if (step.action === 'assert' || step.action === 'compare' || step.action === 'wait_url') {
+        inspectCondition(step.condition)
+      } else if (step.action === 'foreach' || step.action === 'foreach_row' || step.action === 'repeat') {
         visit(step.body)
       } else if (step.action === 'import' || step.action === 'open_workbook') {
         datasets.add(step.dataset)
@@ -59,6 +104,57 @@ export async function requireSites(urls: string[]) {
   if (origins.length && !await chrome.permissions.contains({ origins })) {
     throw new Error('Website permission required. Grant the sites from the workflow or schedule editor.')
   }
+}
+
+export async function getCurrentUrl(tabId: number, signal: AbortSignal, timeout = 30000): Promise<string> {
+  signal.throwIfAborted()
+  const deadline = Date.now() + timeout
+  do {
+    signal.throwIfAborted()
+    const tab = await chrome.tabs.get(tabId)
+    if (tab.status !== 'loading' && !tab.pendingUrl) {
+      if (!tab.url || !websiteUrl(tab.url)) throw new Error('Current tab is not an HTTP or HTTPS website')
+      return tab.url
+    }
+    if (Date.now() >= deadline) break
+    await sleep(Math.min(200, deadline - Date.now()), signal)
+  } while (Date.now() < deadline)
+  throw new Error('Timed out waiting for the current website URL')
+}
+
+export async function browserCommand(tabId: number, action: 'refresh' | 'go_back' | 'go_forward', signal: AbortSignal) {
+  const current = await getCurrentUrl(tabId, signal)
+  await requireSites([current])
+  signal.throwIfAborted()
+  if (action === 'refresh') await chrome.tabs.reload(tabId)
+  else if (action === 'go_back') await chrome.tabs.goBack(tabId)
+  else await chrome.tabs.goForward(tabId)
+  await sleep(250, signal)
+  await requireSites([await getCurrentUrl(tabId, signal)])
+}
+
+export async function pressFocused(tabId: number, key: string, signal: AbortSignal) {
+  const url = await getCurrentUrl(tabId, signal)
+  await requireSites([url])
+  await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] })
+  signal.throwIfAborted()
+  const response = await send(tabId, 0, { kind: 'AUTO_UI_PRESS_FOCUSED', key })
+  if (!response.ok) throw new Error(response.error)
+}
+
+export async function typeText(tabId: number, text: string, signal: AbortSignal) {
+  const url = await getCurrentUrl(tabId, signal)
+  await requireSites([url])
+  await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] })
+  signal.throwIfAborted()
+  const response = await send(tabId, 0, { kind: 'AUTO_UI_TYPE_TEXT', text })
+  if (!response.ok) throw new Error(response.error)
+}
+
+export async function scrollPage(tabId: number, pixels: number, signal: AbortSignal) {
+  await requireSites([await getCurrentUrl(tabId, signal)])
+  signal.throwIfAborted()
+  await chrome.scripting.executeScript({ target: { tabId }, func: amount => window.scrollBy({ top: amount, behavior: 'instant' }), args: [pixels] })
 }
 
 interface Frame {
@@ -84,7 +180,7 @@ async function inject(tabId: number): Promise<Frame[]> {
 
 async function send(tabId: number, frameId: number, message: ContentRequest): Promise<ContentResponse> {
   const response = await chrome.tabs.sendMessage(tabId, message, { frameId }) as ContentResponse | undefined
-  if (!response) throw new Error('Page did not respond to Auto UI')
+  if (!response) throw new Error('Page did not respond to Flowloom')
   return response
 }
 
